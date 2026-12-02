@@ -73,3 +73,18 @@ ol.steps li:before{content:counter(s);position:absolute;inset-inline-start:16px;
 .modal-x{position:absolute;top:12px;left:12px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer}
 .modal-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .modal [hidden]{display:none!important}
+
+/* 🎪 صفحة الترفيه */
+.fun-hero{background:radial-gradient(60% 50% at 50% 0,rgba(124,92,255,.22),transparent 70%),radial-gradient(40% 40% at 85% 10%,rgba(52,211,153,.12),transparent 70%)}
+.sys-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.sys{position:relative;background:linear-gradient(180deg,#121218,#0c0c10);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:10px;overflow:hidden;transition:transform .18s,border-color .18s}
+.sys:before{content:"";position:absolute;inset-inline:0;top:0;height:3px;background:linear-gradient(90deg,#7c5cff,#34d399,#fbbf24);opacity:.7}
+.sys:hover{transform:translateY(-3px);border-color:#3a3a44}
+.sys .ico{width:52px;height:52px;border-radius:16px;background:#17171d;border:1px solid var(--line);display:grid;place-items:center;font-size:28px}
+.sys h3{margin:2px 0 0;font-size:20px}.sys p{margin:0;color:var(--mut);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips code{background:#15151a;border:1px solid var(--line);padding:2px 10px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:600;direction:rtl}
+.safe{margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);color:#a7f3d0;font-size:13.5px}
+.fun-teaser{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.fun-teaser span{font-size:26px;width:52px;height:52px;border-radius:16px;background:#121218;border:1px solid var(--line);display:grid;place-items:center}
+@media(prefers-reduced-motion:reduce){.sys{transition:none}}
