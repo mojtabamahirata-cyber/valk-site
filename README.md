@@ -20,3 +20,7 @@
 ## ⚙️ ملف الإعدادات (مهم)
 `js/config.js` فيه روابطك (إضافة البوت، الدعم...) وما ينحط بالـ zip حتى ما ينمسح عند فك الضغط فوق موقعك.
 إذا موقعك جديد: انسخ `js/config.example.js` باسم `js/config.js` وعبّي الروابط.
+
+## ⚛️ صفحة السيرفرات (servers.html)
+تقرأ `assets/servers.json` بهذا الشكل: `[{"name":"..","members":123,"icon":"رابط الصورة"}]`. إذا الملف مو موجود تقرأ `assets/servers.example.json` (بيانات تجريبية).
+`servers.json` ما ينحط بالـ zip حتى ما ينمسح عند فك الضغط: انسخ المثال مرة وحدة `cp assets/servers.example.json assets/servers.json` وخلي البوت يحدّثه.

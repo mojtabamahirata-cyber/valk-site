@@ -1,6 +1,6 @@
 (function(){
   var V=window.VALK||{name:"Valk"}, page=document.body.dataset.page||"home";
-  var nav=[["index.html","الرئيسية","home"],["index.html#features","المميزات","feat"],["fun.html","الترفيه","fun"],["commands.html","الأوامر","commands"],["updates.html","التحديثات","updates"],["support.html","الدعم","support"]];
+  var nav=[["index.html","الرئيسية","home"],["index.html#features","المميزات","feat"],["fun.html","الترفيه","fun"],["servers.html","السيرفرات","servers"],["commands.html","الأوامر","commands"],["updates.html","التحديثات","updates"],["support.html","الدعم","support"]];
   function link(url,label,cls){return url?'<a class="btn '+(cls||'')+'" href="'+url+'" target="_blank" rel="noopener">'+label+'</a>':'<span class="btn off" title="قريباً">'+label+' (قريباً)</span>';}
   window.valkLink=link;
   var h=document.getElementById("nav");
@@ -9,7 +9,7 @@
    '<button class="menu-btn" id="mb" aria-label="القائمة">☰</button></div>';
    document.getElementById("mb").onclick=function(){document.getElementById("links").classList.toggle("open");};}
   var f=document.getElementById("foot");
-  if(f){f.innerHTML='<div class="wrap"><div>© '+new Date().getFullYear()+' '+V.name+' — بوت عربي لمنصة زرزور</div><div><a href="fun.html">الترفيه</a> · <a href="commands.html">الأوامر</a> · <a href="updates.html">التحديثات</a> · <a href="support.html">الدعم</a> · <a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a></div></div>';}
+  if(f){f.innerHTML='<div class="wrap"><div>© '+new Date().getFullYear()+' '+V.name+' — بوت عربي لمنصة زرزور</div><div><a href="fun.html">الترفيه</a> · <a href="servers.html">السيرفرات</a> · <a href="commands.html">الأوامر</a> · <a href="updates.html">التحديثات</a> · <a href="support.html">الدعم</a> · <a href="privacy.html">الخصوصية</a> · <a href="terms.html">الشروط</a></div></div>';}
   // ➕ زر «أضف لسيرفرك»: ينفتح سؤال سريع قبل ما نودّي المستخدم لصفحة الإضافة بزرزور
   function inviteModal(){
     var old=document.getElementById("inv-modal");if(old)old.remove();
