@@ -14,7 +14,7 @@ header b{font-size:20px}header .sp{flex:1}
 select,input[type=text],input[type=number],input[type=time],textarea{background:#0c0c0f;border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%}
 textarea{min-height:90px;resize:vertical}
 nav{display:flex;gap:6px;overflow-x:auto;padding:10px 4vw;border-bottom:1px solid var(--line)}
-nav button{white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 14px;cursor:pointer;color:var(--mut)}
+nav button{display:flex;align-items:center;white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 14px;cursor:pointer;color:var(--mut)}
 nav button.on{border-color:var(--line);color:var(--txt);background:var(--card)}
 main{max-width:980px;margin:0 auto;padding:22px 4vw 90px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
@@ -41,6 +41,9 @@ const API=((window.VALK&&VALK.panelUrl)||location.origin).replace(/\/$/,"");
 const S={tok:null,sid:null,servers:[],cfg:null,dirty:{},sec:"overview"};
 try{S.tok=sessionStorage.getItem("vt")}catch(e){}
 const $=id=>document.getElementById(id);
+const IC={overview:"M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",guard:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",welcome:"M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M21 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",auto:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",levels:"M3 17l6-6 4 4 8-8 M14 7h7v7",fun:"M6 12h4 M8 10v4 M15 13h.01 M18 11h.01 M17.3 5H6.7a4 4 0 0 0-3.9 3.1l-1.7 7.5A3 3 0 0 0 4 19a3 3 0 0 0 2.3-1l1.4-1.7h8.6l1.4 1.7A3 3 0 0 0 20 19a3 3 0 0 0 2.9-3.4l-1.7-7.5A4 4 0 0 0 17.3 5z",report:"M3 3v18h18 M7 16V9 M12 16V5 M17 16v-4",logs:"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h5",backup:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3",logo:"M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",award:"M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M8.2 13.9L7 22l5-3 5 3-1.2-8.1"};
+function ic(n,s){const N="http://www.w3.org/2000/svg",x=document.createElementNS(N,"svg");for(const[k,v]of Object.entries({viewBox:"0 0 24 24",width:s||18,height:s||18,fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linecap":"round","stroke-linejoin":"round"}))x.setAttribute(k,v);x.style.verticalAlign="-3px";x.style.marginInlineEnd="6px";const p=document.createElementNS(N,"path");p.setAttribute("d",IC[n]||"");x.append(p);return x}
+
 function h(t,a,...k){const e=document.createElement(t);for(const x in(a||{})){const v=a[x];if(x==="class")e.className=v;else if(x==="on")for(const n in v)e.addEventListener(n,v[n]);else if(v!==false&&v!=null)e[x]=v}k.flat().forEach(c=>e.append(c));return e}
 function toast(m,bad){const t=$("toast");t.textContent=m;t.className="on"+(bad?" e":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",2600)}
 async function api(p,o={}){let r;try{r=await fetch(API+p,{...o,headers:{"Content-Type":"application/json",...(S.tok?{Authorization:"Bearer "+S.tok}:{})}})}catch(e){throw new Error("ما قدرت أوصل للبوت. تأكد إنه شغّال والرابط صحيح.")}
@@ -50,7 +53,7 @@ function login(msg){$("bar").className="bar";const mixed=location.protocol==="ht
  const inp=h("input",{type:"text",placeholder:"XXXX-XXXX",maxLength:12,autocomplete:"off"});
  const go=async()=>{try{const j=await api("/api/login",{method:"POST",body:JSON.stringify({code:inp.value})});S.tok=j.token;try{sessionStorage.setItem("vt",j.token)}catch(e){}S.servers=j.servers;boot()}catch(e){toast(e.message,1)}};
  inp.addEventListener("keydown",e=>e.key==="Enter"&&go());
- $("app").replaceChildren(h("div",{class:"login"},h("h1",{},"🎛️ لوحة تحكم Valk"),h("p",{class:"muted"},"اكتب «لوحة التحكم» بسيرفرك بزرزور وراح يوصلك رمز الدخول بالخاص."),
+ $("app").replaceChildren(h("div",{class:"login"},h("h1",{},ic("logo",30),"لوحة تحكم Valk"),h("p",{class:"muted"},"اكتب «لوحة التحكم» بسيرفرك بزرزور وراح يوصلك رمز الدخول بالخاص."),
   msg?h("div",{class:"warn"},msg):"",
   unset?h("div",{class:"warn"},"رابط البوت غير مضبوط: ضيف panelUrl بملف js/config.js بالموقع (مثال http://IP:PORT)."):"",
   mixed?h("div",{class:"warn"},"المتصفح يمنع الاتصال لأن هذي الصفحة https والبوت http. افتح اللوحة مباشرة من رابط البوت: ",h("a",{href:API+"/",style:"color:#fbbf24"},API+"/")):"",
@@ -60,11 +63,11 @@ async function boot(){if(!S.tok)return login();try{if(!S.servers.length)S.server
  if(!S.servers.find(s=>s.id===S.sid))S.sid=S.servers[0].id;await load()}
 async function load(){try{S.cfg=await api(`/api/s/${S.sid}/config`);S.dirty={};render()}catch(e){toast(e.message,1)}}
 function render(){const sel=h("select",{style:"max-width:220px",on:{change:e=>{S.sid=e.target.value;load()}}},S.servers.map(s=>h("option",{value:s.id,selected:s.id===S.sid},s.name)));
- const nav=h("nav",{},S.cfg.sections.map(s=>h("button",{class:S.sec===s.id?"on":"",on:{click:()=>{S.sec=s.id;render()}}},s.icon+" "+s.title)));
- const main=h("main",{});$("app").replaceChildren(h("header",{},h("b",{},"🎛️ Valk"),h("span",{class:"sp"}),sel,h("button",{class:"btn g",on:{click:()=>logout()}},"خروج")),nav,main);
+ const nav=h("nav",{},S.cfg.sections.map(s=>h("button",{class:S.sec===s.id?"on":"",on:{click:()=>{S.sec=s.id;render()}}},ic(s.icon,16),s.title)));
+ const main=h("main",{});$("app").replaceChildren(h("header",{},h("b",{},ic("logo",20),"Valk"),h("span",{class:"sp"}),sel,h("button",{class:"btn g",on:{click:()=>logout()}},"خروج")),nav,main);
  const sec=S.cfg.sections.find(s=>s.id===S.sec)||S.cfg.sections[0];bar();
  if(sec.special==="overview")return overview(main);if(sec.special==="backup")return backup(main);
- main.append(h("h2",{},sec.icon+" "+sec.title));
+ main.append(h("h2",{},ic(sec.icon,22),sec.title));
  if(sec.fields){let c=null;const mk=t=>{c=h("div",{class:"card"});if(t)c.append(h("h3",{style:"margin:0 0 4px;font-size:16px"},t));main.append(c)};sec.fields.forEach(f=>{if(!f.k){mk(f.g);return}if(!c)mk("");c.append(field(f))})}
  (sec.lists||[]).forEach(n=>main.append(listCard(n)))}
 function val(k){return k in S.dirty?S.dirty[k]:S.cfg.values[k]}
@@ -82,13 +85,13 @@ function listCard(name){const c=h("div",{class:"card"},h("h3",{style:"margin-top
  const ph={replies:["إذا كتب العضو…","يرد البوت بـ…"],banned:["كلمة ممنوعة"],lvroles:["المستوى (رقم)","اسم الرتبة"]}[name];
  if(ph){const ins=ph.map((p,i)=>h("input",{type:i===0&&name==="lvroles"?"number":"text",placeholder:p}));c.append(h("div",{class:"add"},ins,h("button",{class:"btn",on:{click:async()=>{try{await api(`/api/s/${S.sid}/list/${name}`,{method:"POST",body:JSON.stringify({a:ins[0].value,b:ins[1]?ins[1].value:""})});ins.forEach(x=>x.value="");refresh()}catch(e){toast(e.message,1)}}}},"إضافة")))}
  return c}
-async function overview(m){m.append(h("h2",{},"🏠 نظرة عامة"));try{const o=await api(`/api/s/${S.sid}/overview`);const st=(n,l)=>h("div",{class:"card stat"},h("b",{},n==null?"؟":String(n)),h("span",{},l));
+async function overview(m){m.append(h("h2",{},ic("overview",22),"نظرة عامة"));try{const o=await api(`/api/s/${S.sid}/overview`);const st=(n,l)=>h("div",{class:"card stat"},h("b",{},n==null?"؟":String(n)),h("span",{},l));
  m.append(h("div",{class:"stats"},st(o.members,"عضو"),st(o.violations,"مخالفة مسجلة"),st(o.replies,"رد تلقائي"),st(o.banned,"كلمة ممنوعة"),st(o.xp_users,"عضو بالمستويات")));
- if(o.top.length)m.append(h("div",{class:"card"},h("h3",{style:"margin-top:0"},"🏆 الأعلى خبرة"),o.top.map(i=>h("div",{class:"row"},h("b",{},i.a),h("span",{class:"val"},i.b)))))}catch(e){m.append(h("div",{class:"warn"},e.message))}}
-function backup(m){m.append(h("h2",{},"💾 نسخ واستيراد"),h("div",{class:"card"},h("p",{class:"muted"},"نزّل نسخة من كل إعدادات سيرفرك (الحماية والترحيب والردود والمستويات). تكدر تستوردها لسيرفر ثاني تملكه."),
- h("button",{class:"btn",on:{click:async()=>{try{const j=await api(`/api/s/${S.sid}/export`);const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(j,null,1)],{type:"application/json"})),download:"valk-backup.json"});a.click()}catch(e){toast(e.message,1)}}}},"⬇️ تنزيل نسخة"),
+ if(o.top.length)m.append(h("div",{class:"card"},h("h3",{style:"margin-top:0"},ic("award",18),"الأعلى خبرة"),o.top.map(i=>h("div",{class:"row"},h("b",{},i.a),h("span",{class:"val"},i.b)))))}catch(e){m.append(h("div",{class:"warn"},e.message))}}
+function backup(m){m.append(h("h2",{},ic("backup",22),"نسخ واستيراد"),h("div",{class:"card"},h("p",{class:"muted"},"نزّل نسخة من كل إعدادات سيرفرك (الحماية والترحيب والردود والمستويات). تكدر تستوردها لسيرفر ثاني تملكه."),
+ h("button",{class:"btn",on:{click:async()=>{try{const j=await api(`/api/s/${S.sid}/export`);const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(j,null,1)],{type:"application/json"})),download:"valk-backup.json"});a.click()}catch(e){toast(e.message,1)}}}},"تنزيل نسخة"),
  h("div",{style:"margin-top:16px"},h("input",{type:"file",accept:"application/json",on:{change:async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());const r=await api(`/api/s/${S.sid}/import`,{method:"POST",body:JSON.stringify(j)});toast("تم استيراد "+r.saved+" إعداد");load()}catch(x){toast(x.message||"الملف غير صالح",1)}}}}))))}
-$("save").onclick=async()=>{try{const r=await api(`/api/s/${S.sid}/config`,{method:"POST",body:JSON.stringify({changes:S.dirty})});toast("تم حفظ "+r.saved+" تغيير ✅");await load()}catch(e){toast(e.message,1)}};
+$("save").onclick=async()=>{try{const r=await api(`/api/s/${S.sid}/config`,{method:"POST",body:JSON.stringify({changes:S.dirty})});toast("تم حفظ "+r.saved+" تغيير");await load()}catch(e){toast(e.message,1)}};
 $("undo").onclick=()=>{S.dirty={};render()};
 boot();
 </script></body></html>
