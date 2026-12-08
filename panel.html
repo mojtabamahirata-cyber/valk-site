@@ -136,11 +136,8 @@ function logout(exp){S.tok=null;S.dirty={};S.cfg=null;S.servers=[];store("vt");s
 
 /* ---------- الدخول ---------- */
 async function showLogin(msg,isErr){$("bar").className="bar";
- try{S.oauth=!!(await fetch(API+"/api/info").then(r=>r.json())).oauth}catch(e){S.oauth=false}
- const mixed=location.protocol==="https:"&&API.startsWith("http:");const unset=!(window.VALK&&VALK.panelUrl)&&/github\.io$/.test(location.hostname);
- const inp=h("input",{type:"text",class:"code",placeholder:"XXXX-XXXX",maxLength:12,autocomplete:"off",dir:"ltr"});
- const go=async()=>{try{const j=await api("/api/login",{method:"POST",body:JSON.stringify({code:inp.value})});S.tok=j.token;store("vt",j.token);S.servers=j.servers;boot()}catch(e){toast(e.message,1)}};
- inp.addEventListener("keydown",e=>e.key==="Enter"&&go());
+ const mixed=location.protocol==="https:"&&API.startsWith("http:");
+ try{S.oauth=!!(await fetch(API+"/api/info").then(r=>r.json())).oauth}catch(e){S.oauth=mixed}const unset=!(window.VALK&&VALK.panelUrl)&&/github\.io$/.test(location.hostname);
  const inv=window.VALK&&VALK.inviteUrl,sup=window.VALK&&VALK.supportUrl;
  $("app").replaceChildren(h("div",{class:"hero"},
   mark("lg-mark"),h("h1",{},"تحكّم كامل في Valk من المتصفح"),
@@ -150,8 +147,7 @@ async function showLogin(msg,isErr){$("bar").className="bar";
   mixed?h("div",{class:"warn"},"المتصفح يمنع الاتصال لأن هذي الصفحة https والبوت http. افتح اللوحة مباشرة من رابط البوت: ",h("a",{href:API+"/",style:"color:#fbbf24"},API+"/")):"",
   h("div",{class:"stack"},
    S.oauth?h("a",{class:"btn lg",href:API+"/oauth/start"},ic("user",20),"تسجيل الدخول بحساب زرزور"):"",
-   S.oauth?h("div",{class:"or"},"أو بالرمز"):h("p",{class:"muted",style:"margin:0"},"اكتب «لوحة التحكم» بسيرفرك بزرزور وراح يوصلك رمز الدخول بالخاص."),
-   inp,h("button",{class:"btn lg"+(S.oauth?" g":""),on:{click:go}},"دخول بالرمز"),
+   h("p",{class:"muted",style:"margin:0"},"اكتب «لوحة التحكم» بسيرفرك بزرزور وراح يوصلك بالخاص رابط يفتح اللوحة مباشرة."),
    inv?h("a",{class:"btn lg g",href:inv,target:"_blank",rel:"noopener"},ic("bot",20),"أضف البوت لسيرفرك"):""),
   h("div",{class:"foot"},sup?h("a",{href:sup,target:"_blank",rel:"noopener"},"سيرفر الدعم"):"",h("a",{href:"privacy.html"},"سياسة الخصوصية")))) }
 
@@ -161,7 +157,9 @@ function showServers(){$("bar").className="bar";
    return h("div",{class:"sc"},h("div",{class:"av"},ok?h("img",{src:s.icon,alt:"",loading:"lazy",on:{error:e=>e.target.replaceWith(document.createTextNode((s.name||"?").trim().charAt(0)))}}):(s.name||"?").trim().charAt(0)),
     h("b",{title:s.name},s.name),h("span",{class:"muted"},s.members!=null?s.members+" أعضاء":""),h("button",{class:"btn",on:{click:()=>enter(s.id)}},"إدارة"))}))))}
 async function boot(){const q=new URLSearchParams((location.hash||"").slice(1));
- if(q.get("t")){S.tok=q.get("t");store("vt",S.tok)}const err=q.get("e");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ if(q.get("t")){S.tok=q.get("t");store("vt",S.tok)}let err=q.get("e");const lc=q.get("c"),oc=q.get("o"),os_=q.get("s");if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+ if(oc&&os_){try{const j=await api("/api/oauth/exchange",{method:"POST",body:JSON.stringify({code:oc,state:os_})});S.tok=j.token;store("vt",j.token);S.servers=j.servers}catch(e){S.tok=null;err=e.message}}
+ if(lc){try{const j=await api("/api/login",{method:"POST",body:JSON.stringify({code:lc})});S.tok=j.token;store("vt",j.token);S.servers=j.servers}catch(e){S.tok=null;err=e.message==="الرمز غلط أو منتهي"?"الرابط انتهى أو انستخدم. اكتب «لوحة التحكم» بزرزور وراح يوصلك رابط جديد.":e.message}}
  if(!S.tok)S.tok=recall("vt");if(!S.tok)return showLogin(err,1);
  try{if(!S.servers.length)S.servers=(await api("/api/servers")).servers;S.me=(await api("/api/me").catch(()=>({}))).name||""}catch(e){return showLogin(e.message,1)}
  if(!S.servers.length){$("app").replaceChildren(topbar(false),h("div",{class:"hero"},h("h1",{},"ما عندك سيرفرات"),h("p",{},"لازم تكون مالك سيرفر فيه Valk."),h("button",{class:"btn g",on:{click:()=>logout()}},"خروج")));return}
