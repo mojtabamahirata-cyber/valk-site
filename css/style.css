@@ -74,7 +74,7 @@ ol.steps li:before{content:counter(s);position:absolute;inset-inline-start:16px;
 .modal-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .modal [hidden]{display:none!important}
 
-/* 🎪 صفحة الترفيه */
+/* صفحة الترفيه */
 .fun-hero{background:radial-gradient(60% 50% at 50% 0,rgba(124,92,255,.22),transparent 70%),radial-gradient(40% 40% at 85% 10%,rgba(52,211,153,.12),transparent 70%)}
 .sys-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
 .sys{position:relative;background:linear-gradient(180deg,#121218,#0c0c10);border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:10px;overflow:hidden;transition:transform .18s,border-color .18s}
@@ -89,7 +89,7 @@ ol.steps li:before{content:counter(s);position:absolute;inset-inline-start:16px;
 .fun-teaser span{font-size:26px;width:52px;height:52px;border-radius:16px;background:#121218;border:1px solid var(--line);display:grid;place-items:center}
 @media(prefers-reduced-motion:reduce){.sys{transition:none}}
 
-/* ⚛️ صفحة السيرفرات (الذرة) */
+/* صفحة السيرفرات (الذرة) */
 .at-lab{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px;align-items:start}
 .at-wrap{display:flex;justify-content:center}
 .at-stage{--S:min(92vw,600px);position:relative;width:var(--S);height:var(--S)}
