@@ -19,6 +19,7 @@
     shield:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4",
     menu:"M4 6h16 M4 12h16 M4 18h16",
     x:"M18 6L6 18 M6 6l12 12",
+    check:"M20 6L9 17l-5-5",
     plus:"M12 5v14 M5 12h14"
   };
   window.VI={svg:function(n,s){s=s||22;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="'+(P[n]||P.spark)+'"/></svg>';}};
