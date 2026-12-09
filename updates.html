@@ -17,4 +17,4 @@
   function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c];});}
   tl.innerHTML=U.length?U.map(function(u){return '<article><h3>'+esc(u.title)+' <small>v'+esc(u.version)+' · '+esc(u.date)+'</small></h3><ul>'+(u.items||[]).map(function(i){return '<li>'+esc(i)+'</li>';}).join("")+'</ul></article>';}).join(""):'<div class="empty">ما اكو تحديثات بعد.</div>';
 })();
-</script></body></html>
+</script><script src="js/bg.js?v=1" defer></script></body></html>

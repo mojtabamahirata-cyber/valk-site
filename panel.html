@@ -185,14 +185,14 @@ function topbar(inApp){const sv=S.servers.find(s=>s.id===S.sid);
   inApp?h("button",{class:"ibtn","aria-label":"الإعدادات",title:"الإعدادات",on:{click:()=>nav("settings")}},ic("settings",20)):"",
   S.tok?h("button",{class:"ibtn","aria-label":"خروج",title:"خروج",on:{click:()=>logout()}},ic("out",20)):"")}
 function pages(){return S.cfg.sections.filter(s=>(s.lists||[]).length&&!s.special)}
-function navItems(){return[{id:"overview",t:"نظرة عامة",i:"overview"},...pages().map(s=>({id:s.id,t:s.title,i:s.icon})),{id:"settings",t:"الإعدادات",i:"settings"}]}
+function navItems(){return[{id:"overview",t:"نظرة عامة",i:"overview"},{id:"city",t:"مدينة السيرفر",i:"pulse"},...pages().map(s=>({id:s.id,t:s.title,i:s.icon})),{id:"settings",t:"الإعدادات",i:"settings"}]}
 function sideState(){const s=$("sd"),b=$("bd");if(s)s.className="side"+(S.side?" open":"");if(b)b.className="bd"+(S.side?" on":"")}
 function nav(v,focus){S.view=v;S.focus=focus||null;S.side=false;shell()}
 function shell(){const sv=S.servers.find(s=>s.id===S.sid)||{};
  const side=h("aside",{class:"side",id:"sd"},h("div",{class:"who"},S.me?h("div",{},ic("user",15)," ",S.me):"",h("b",{style:"color:var(--txt)"},sv.name||"")),
   navItems().map((n,i)=>[i===navItems().length-1?h("hr"):"",h("a",{class:"it"+(S.view===n.id?" on":""),on:{click:()=>nav(n.id)}},ic(n.i,18),n.t)]));
  const main=h("main",{});$("app").replaceChildren(topbar(true),h("div",{class:"shell"},side,main),h("div",{class:"bd",id:"bd",on:{click:()=>{S.side=false;sideState()}}}));sideState();bar();
- if(S.view==="overview")overview(main);else if(S.view==="settings")settings(main);else{const sec=S.cfg.sections.find(s=>s.id===S.view);sec?page(main,sec):overview(main)}}
+ if(S.view==="overview")overview(main);else if(S.view==="settings")settings(main);else if(S.view==="city")city(main);else{const sec=S.cfg.sections.find(s=>s.id===S.view);sec?page(main,sec):overview(main)}}
 function val(k){return k in S.dirty?S.dirty[k]:S.cfg.values[k]}
 function setv(k,v){if(v===S.cfg.values[k])delete S.dirty[k];else S.dirty[k]=v;bar()}
 function bar(){const n=Object.keys(S.dirty).length;$("bar").className="bar"+(n?" on":"");$("cnt").textContent=n+" تغيير غير محفوظ"}
@@ -211,6 +211,15 @@ async function overview(m){const sv=S.servers.find(s=>s.id===S.sid)||{};m.append
   if(o.top.length)m.append(h("div",{class:"card"},h("div",{class:"hd"},ic("award",18),"الأعلى خبرة"),h("div",{class:"bd2"},o.top.map(i=>h("div",{class:"row"},h("b",{},i.a),h("span",{class:"val"},i.b))))))}
  catch(e){m.append(h("div",{class:"warn e"},e.message))}}
 
+/* ---------- مدينة السيرفر: واجهة ثلاثية الأبعاد تتحكم بنفس إعدادات اللوحة ---------- */
+async function city(m){m.append(...title("مدينة السيرفر","pulse","كل مبنى يمثل ميزة. اضغط عليه وغيّر إعداداته بالأزرار، وتنحفظ بزر «حفظ التغييرات»."));
+ let o={};try{o=await api(`/api/s/${S.sid}/overview`)}catch(e){}
+ const f=h("iframe",{src:"planet.html?embed=1",title:"مدينة السيرفر",style:"width:100%;height:72vh;min-height:460px;border:1px solid var(--line);border-radius:18px;background:#070A12"});
+ const onmsg=e=>{if(!f.isConnected){removeEventListener("message",onmsg);return}if(e.source!==f.contentWindow)return;const d=e.data||{};
+  if(d.valk==="ready")f.contentWindow.postMessage({valk:"cfg",values:{...S.cfg.values,...S.dirty},members:o.members},"*");
+  else if(d.valk==="set"&&typeof d.k==="string"&&d.k in S.cfg.values)setv(d.k,d.v);
+  else if(d.valk==="go"&&typeof d.v==="string")nav("settings",d.v)};
+ addEventListener("message",onmsg);m.append(f)}
 /* ---------- الإعدادات (كل شي هنا) ---------- */
 function field(f){const v=val(f.k);let inp;
  if(f.t==="bool"){inp=h("label",{class:"sw"},h("input",{type:"checkbox",checked:!!v,on:{change:e=>setv(f.k,e.target.checked)}}),h("i"));return h("div",{class:"row fld"},h("div",{},f.l,f.h?h("div",{class:"val"},f.h):""),inp)}
@@ -252,4 +261,4 @@ function listCard(name){const c=h("div",{class:"card"},h("div",{class:"hd"},S.cf
 $("save").onclick=async()=>{try{const r=await api(`/api/s/${S.sid}/config`,{method:"POST",body:JSON.stringify({changes:S.dirty})});toast("تم حفظ "+r.saved+" تغيير");await reload()}catch(e){toast(e.message,1)}};
 $("undo").onclick=()=>{S.dirty={};shell()};
 boot();
-</script></body></html>
+</script><script src="js/bg.js?v=1" defer></script></body></html>
