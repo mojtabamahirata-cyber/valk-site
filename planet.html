@@ -6,7 +6,7 @@
 <link rel="icon" href="assets/logo.svg">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#070A12;--s1:#0E1420;--line:#222E45;--txt:#E8EDF7;--mut:#8D9AB5;--acc:#8B7CFF;--on:#3DDBB4}
+:root{--bg:#020617;--s1:#0E1420;--line:#222E45;--txt:#E8EDF7;--mut:#8D9AB5;--acc:#D4B483;--on:#3DDBB4}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--txt);font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;overflow:hidden;line-height:1.7}
@@ -58,7 +58,7 @@ button{font:inherit;color:inherit}
  .sel #hud,.sel #hint{display:none}
  #hint{display:none}
 }
-.go{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;cursor:pointer;font-size:14px}.go:hover{background:#ffffff1a}#atkr{display:block;margin-top:6px;color:var(--mut);font-size:12px}.emb .bar,.emb #hint,.hero .bar,.hero #hud,.hero #hint,.hero #panel{display:none!important}.hero .tag{pointer-events:none!important}.hero #c{touch-action:pan-y}.emb .bar,.emb #hint{display:none}.emb #hud input{display:none}.emb #panel{top:16px}
+#zm{position:fixed;z-index:4;inset-inline-start:16px;top:70px;display:flex;flex-direction:column;gap:8px}#zm button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0E1223e6;font-size:22px;cursor:pointer;line-height:1}#zm button:hover{background:#1E293B}.hero #zm,.emb #zm{top:16px}.go{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;cursor:pointer;font-size:14px}.go:hover{background:#ffffff1a}#atkr{display:block;margin-top:6px;color:var(--mut);font-size:12px}.emb .bar,.emb #hint,.hero .bar,.hero #hint{display:none!important}.hero #panel{top:16px}.emb .bar,.emb #hint{display:none}.emb #hud input{display:none}.emb #panel{top:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -71,7 +71,7 @@ button{font:inherit;color:inherit}
  <div class="r"><span>عدد الأعضاء (تجريبي)</span><b id="mem"></b></div>
  <input id="rng" type="range" min="0" max="5000" step="10" value="850" aria-label="عدد الأعضاء التجريبي">
  <div class="r"><span>المرحلة: <b id="stg"></b></span><span>المباني: <b id="bld"></b></span></div>
-<button class="go" id="atk">محاكاة هجوم على السيرفر</button><small id="atkr"></small></section>
+<button class="go" id="atk">محاكاة هجوم على السيرفر</button><small id="atkr"></small></section><div id="zm"><button id="zi" aria-label="تقريب">+</button><button id="zo" aria-label="تبعيد">−</button></div>
 <p id="hint">اسحب لتدوير الكوكب وقرّب لتشوف الشوارع والسيارات والناس، واضغط على أي وزارة لتعديل إعداداتها</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -82,14 +82,14 @@ if(!window.THREE){$('hint').textContent='تعذّر تحميل مكتبة الر
 const R=5,MAX=720;
 let M=null;const Dn=(id,n,d,col,mk,ml,t,k,go)=>({id,n,d,col,mk,ml,t,k,go});
 const D=[
-Dn('welcome','مبنى الاستقبال','يرحّب بالأعضاء الجدد أول ما يدخلون السيرفر.',0x3DDBB4,'welcome_enabled','رسالة الترحيب',[['captcha_enabled','كابتشا للأعضاء الجدد']],null,'welcome'),
-Dn('bye','مبنى الوداع','يودّع الأعضاء المغادرين.',0x7FB2FF,'goodbye_enabled','رسالة الوداع',[],null,'welcome'),
-Dn('guard','مبنى الحماية','درع حول المدينة ضد الاقتحام والتخريب.',0xFF6B6B,'guard:enabled','تفعيل مانع الانقلاب',[['antispam_enabled','مانع السبام'],['antiflood_join_enabled','مانع الغارات'],['guard:strict','وضع الصرامة'],['anti_links_enabled','مانع الروابط']],{l:'مانع السب بالذكاء الاصطناعي',key:'ai_profanity_level',o:['معطّل','خفيف','متوسط','قوي'],vals:['off','light','medium','high']},'guard'),
-Dn('levels','مبنى المستويات','نقاط وترقيات ورتب للأعضاء النشطين.',0xFFC857,'lv:enabled','نظام المستويات والخبرة',[],null,'levels'),
-Dn('report','مبنى التقارير','تقرير نشاط دوري عن السيرفر.',0xB794FF,'activity_enabled','تقرير النشاط الدوري',[['activity_show_top_member','إظهار أنشط عضو']],{l:'تكرار التقرير',key:'activity_interval_hours',o:['كل 6 ساعات','كل 12 ساعة','يومياً','كل 3 أيام'],vals:[6,12,24,72]},'report'),
-Dn('games','مبنى الألعاب','ألعاب جماعية وسوق عملات للأعضاء.',0xFF8FC8,'roulette_enabled','الروليت',[['market_enabled','سوق العملات'],['bomb_game_enabled','لعبة القنبلة'],['flappy_enabled','فلابي']],{l:'أقل لاعبين للروليت',key:'roulette_min_players',o:['2','4','6','10'],vals:[2,4,6,10]},'fun'),
-Dn('support','مبنى الذكاء الاصطناعي','البوت يدردش ويجاوب بالذكاء الاصطناعي.',0x5EEAD4,'ai_chat_enabled','الدردشة بالذكاء الاصطناعي',[],null,'fun'),
-Dn('updates','مبنى التحديثات','إعلان كل إصدار جديد من Valk بروم سيرفرك.',0xFFA94D,'updates:enabled','استقبال إعلانات التحديثات',[],null,'updates')
+Dn('welcome','مبنى الاستقبال','يرحّب بالأعضاء الجدد أول ما يدخلون السيرفر.',0x6FB7A8,'welcome_enabled','رسالة الترحيب',[['captcha_enabled','كابتشا للأعضاء الجدد']],null,'welcome'),
+Dn('bye','مبنى الوداع','يودّع الأعضاء المغادرين.',0x8FA8D8,'goodbye_enabled','رسالة الوداع',[],null,'welcome'),
+Dn('guard','مبنى الحماية','درع حول المدينة ضد الاقتحام والتخريب.',0xC97B7B,'guard:enabled','تفعيل مانع الانقلاب',[['antispam_enabled','مانع السبام'],['antiflood_join_enabled','مانع الغارات'],['guard:strict','وضع الصرامة'],['anti_links_enabled','مانع الروابط']],{l:'مانع السب بالذكاء الاصطناعي',key:'ai_profanity_level',o:['معطّل','خفيف','متوسط','قوي'],vals:['off','light','medium','high']},'guard'),
+Dn('levels','مبنى المستويات','نقاط وترقيات ورتب للأعضاء النشطين.',0xD4B483,'lv:enabled','نظام المستويات والخبرة',[],null,'levels'),
+Dn('report','مبنى التقارير','تقرير نشاط دوري عن السيرفر.',0xA79BD0,'activity_enabled','تقرير النشاط الدوري',[['activity_show_top_member','إظهار أنشط عضو']],{l:'تكرار التقرير',key:'activity_interval_hours',o:['كل 6 ساعات','كل 12 ساعة','يومياً','كل 3 أيام'],vals:[6,12,24,72]},'report'),
+Dn('games','مبنى الألعاب','ألعاب جماعية وسوق عملات للأعضاء.',0xC48FAF,'roulette_enabled','الروليت',[['market_enabled','سوق العملات'],['bomb_game_enabled','لعبة القنبلة'],['flappy_enabled','فلابي']],{l:'أقل لاعبين للروليت',key:'roulette_min_players',o:['2','4','6','10'],vals:[2,4,6,10]},'fun'),
+Dn('support','مبنى الذكاء الاصطناعي','البوت يدردش ويجاوب بالذكاء الاصطناعي.',0x7EC4C0,'ai_chat_enabled','الدردشة بالذكاء الاصطناعي',[],null,'fun'),
+Dn('updates','مبنى التحديثات','إعلان كل إصدار جديد من Valk بروم سيرفرك.',0xD39A6A,'updates:enabled','استقبال إعلانات التحديثات',[],null,'updates')
 ];
 const S={};D.forEach(d=>S[d.id]={m:true,t:Object.fromEntries(d.t.map(x=>[x[0],true])),k:0});
 const HERO=/hero=1/.test(location.search),EMB=!HERO&&parent!==window,emit=(d,k)=>{if(!EMB)return;const s=S[d.id];parent.postMessage({valk:'set',k:k==='k'?d.k.key:k==='m'?d.mk:k,v:k==='k'?d.k.vals[s.k]:k==='m'?s.m:s.t[k]},'*')};
@@ -99,7 +99,7 @@ const ang=(i,N)=>-120+240*i/(N-1);
 const PW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>';
 
 let ren;try{ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true})}catch(e){$('hint').textContent='المتصفح ما يدعم WebGL.';$('hint').style.display='block';return}
-ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setClearColor(0x070A12);
+ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setClearColor(0x020617);
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.1,300);cam.position.z=17;
 sc.add(new THREE.AmbientLight(0x7f8fc0,.7));
 const L=new THREE.DirectionalLight(0xdbe4ff,1.1);L.position.set(-8,6,10);sc.add(L);
@@ -112,10 +112,10 @@ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));sc.add(new THRE
 
 const P=new THREE.Group();sc.add(P);
 P.add(new THREE.Mesh(new THREE.SphereGeometry(R,64,48),new THREE.MeshStandardMaterial({color:0x111a2e,roughness:.9,metalness:.1})));
-P.add(new THREE.Mesh(new THREE.SphereGeometry(R+.01,36,24),new THREE.MeshBasicMaterial({color:0x8B7CFF,wireframe:true,transparent:true,opacity:.1})));
+P.add(new THREE.Mesh(new THREE.SphereGeometry(R+.01,36,24),new THREE.MeshBasicMaterial({color:0x94A3B8,wireframe:true,transparent:true,opacity:.1})));
 const atm=new THREE.Mesh(new THREE.SphereGeometry(R*1.16,48,32),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,
  vertexShader:'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying vec3 n;void main(){float i=pow(max(.62-dot(n,vec3(0.,0.,1.)),0.),4.);gl_FragColor=vec4(.5,.42,1.,1.)*i*1.6;}'}));
+ fragmentShader:'varying vec3 n;void main(){float i=pow(max(.62-dot(n,vec3(0.,0.,1.)),0.),4.);gl_FragColor=vec4(.45,.55,.8,1.)*i*1.6;}'}));
 P.add(atm);
 
 // المباني
@@ -154,7 +154,7 @@ const arc=(p,u)=>{const w=p.w,k=Math.sin(w);return p.a.clone().multiplyScalar(Ma
 const paths=[];{const seen=new Set();D.forEach((a,i)=>{D.map((b,j)=>[j,a.dir.angleTo(b.dir)]).filter(x=>x[0]!==i).sort((x,y)=>x[1]-y[1]).slice(0,2).forEach(([j,w])=>{const k=Math.min(i,j)+'-'+Math.max(i,j);if(seen.has(k))return;seen.add(k);paths.push({a:a.dir,b:D[j].dir,w})})})}
 paths.forEach(p=>{const pts=[];for(let k=0;k<=40;k++)pts.push(arc(p,k/40).multiplyScalar(R+.03));P.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x5a6b98,transparent:true,opacity:.75})))});
 const CN=100,cars=new THREE.InstancedMesh(new THREE.BoxGeometry(.07,.05,.15),new THREE.MeshBasicMaterial({color:0xffffff}),CN),cs=[];
-for(let i=0;i<CN;i++){cs.push({p:paths[i%paths.length],u:Math.random(),v:(.03+Math.random()*.05)*(i%2?1:-1)});cars.setColorAt(i,new THREE.Color([0xFFC857,0xFF6B6B,0x7FB2FF,0xE8EDF7][i%4]))}
+for(let i=0;i<CN;i++){cs.push({p:paths[i%paths.length],u:Math.random(),v:(.03+Math.random()*.05)*(i%2?1:-1)});cars.setColorAt(i,new THREE.Color([0xD4B483,0xC97B7B,0x8FA8D8,0xE8EDF7][i%4]))}
 cars.count=0;P.add(cars);
 const PN=160,ppl=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,.13,.05),new THREE.MeshBasicMaterial({color:0xE8EDF7}),PN),pe=[];
 for(let i=0;i<PN;i++){const d=D[i%D.length],t1=new THREE.Vector3().crossVectors(d.dir,Y).normalize();pe.push({d,t1,t2:new THREE.Vector3().crossVectors(d.dir,t1),a:Math.random()*6.283,r:.19+Math.random()*.1,w:(Math.random()<.5?-1:1)*(.3+Math.random()*.5)})}
@@ -162,16 +162,16 @@ ppl.count=0;P.add(ppl);
 const cm=new THREE.Matrix4(),cq=new THREE.Quaternion(),vx=new THREE.Vector3(),vy=new THREE.Vector3(),vz=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
 
 // الدرع والحلقة
-const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(R+1.05,3),new THREE.MeshBasicMaterial({color:0xFF6B6B,wireframe:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));P.add(shield);
+const shield=new THREE.Mesh(new THREE.IcosahedronGeometry(R+1.05,3),new THREE.MeshBasicMaterial({color:0xC97B7B,wireframe:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));P.add(shield);
 const tilt=new THREE.Group();tilt.rotation.x=.42;P.add(tilt);
 const orbit=new THREE.Group();tilt.add(orbit);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(R+1.9,.015,8,160),new THREE.MeshBasicMaterial({color:0xFFC857,transparent:true,opacity:.5}));ring.rotation.x=Math.PI/2;orbit.add(ring);
-const moon=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshBasicMaterial({color:0xFFC857}));moon.position.x=R+1.9;orbit.add(moon);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(R+1.9,.015,8,160),new THREE.MeshBasicMaterial({color:0xD4B483,transparent:true,opacity:.5}));ring.rotation.x=Math.PI/2;orbit.add(ring);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),new THREE.MeshBasicMaterial({color:0xD4B483}));moon.position.x=R+1.9;orbit.add(moon);
 P.quaternion.setFromAxisAngle(X,.35);
 
 // لوحة الإعدادات
 let sel=null,focus=null;
-function select(id){if(HERO)id=null;sel=id;document.body.classList.toggle('sel',!!id);panel(id);sync();focus=id?new THREE.Quaternion().setFromUnitVectors(D.find(x=>x.id===id).dir,Z):null}
+function select(id){sel=id;document.body.classList.toggle('sel',!!id);panel(id);sync();focus=id?new THREE.Quaternion().setFromUnitVectors(D.find(x=>x.id===id).dir,Z):null}
 function panel(id){const el=$('panel');if(!id){el.hidden=true;return}
  const d=D.find(x=>x.id===id),s=S[id],N=d.k?d.k.o.length:0;let ticks='';
  for(let i=0;i<N;i++){const a=ang(i,N)*Math.PI/180;ticks+='<u style="left:'+(75+Math.sin(a)*64)+'px;top:'+(75-Math.cos(a)*64)+'px"></u>'}
@@ -206,7 +206,7 @@ let target=0,shown=0;
 function pop(){const m=M!=null?M:+$('rng').value;target=Math.min(MAX,Math.round(Math.sqrt(m)*9.5));
  $('mem').textContent=m.toLocaleString('en-US');$('stg').textContent=m<100?'قرية':m<500?'بلدة':m<2000?'مدينة':'عاصمة';$('bld').textContent=target}
 $('rng').oninput=pop;pop();
-if(HERO){document.body.classList.add('hero');M=2600;pop()}
+if(HERO){document.body.classList.add('hero');$('rng').value=2600;pop()}
 if(EMB){document.body.classList.add('emb');parent.postMessage({valk:'ready'},'*')}
 addEventListener('message',e=>{const m=e.data;if(!m||m.valk!=='cfg')return;const V=m.values||{};
  D.forEach(d=>{const s=S[d.id];if(d.mk in V)s.m=!!V[d.mk];Object.keys(s.t).forEach(k=>{if(k in V)s.t[k]=!!V[k]});if(d.k&&d.k.key in V)s.k=Math.max(0,d.k.vals.indexOf(V[d.k.key]))});
@@ -225,7 +225,7 @@ cv.onpointerup=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);cv.st
   const h=rc.intersectObjects(bc.map(b=>b.hit));select(h.length?h[0].object.userData.id:null)}};
 cv.onpointercancel=e=>{ptr.delete(e.pointerId);cv.style.cursor=''};
 if(!HERO)cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY*.01)},{passive:false});
-addEventListener('keydown',e=>{if(e.key==='Escape')select(null)});
+addEventListener('keydown',e=>{if(e.key==='Escape')select(null)});$('zi').onclick=()=>zoom(-2.2);$('zo').onclick=()=>zoom(2.2);
 function rs(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
 

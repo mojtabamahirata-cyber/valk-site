@@ -104,7 +104,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .card{backdrop-filter:blur(10px)}
 .side a.it.on{background:rgba(168,85,247,.2);border-color:rgba(196,181,253,.35)}
 select:focus,input:focus,textarea:focus{border-color:#C4B5FD}
-</style><link rel="stylesheet" href="css/calm.css?v=1"></head><body>
+</style><link rel="stylesheet" href="css/formal.css?v=1"></head><body>
 <div id="toast" role="status"></div><div id="app"></div>
 <div class="bar" id="bar"><span class="muted" id="cnt"></span><button class="btn" id="save">حفظ التغييرات</button><button class="btn g" id="undo">تراجع</button></div>
 <script src="js/config.js" onerror="void 0"></script>
@@ -175,7 +175,7 @@ async function boot(){const q=new URLSearchParams((location.hash||"").slice(1));
  try{if(!S.servers.length)S.servers=(await api("/api/servers")).servers;S.me=(await api("/api/me").catch(()=>({}))).name||""}catch(e){return showLogin(e.message,1)}
  if(!S.servers.length){$("app").replaceChildren(topbar(false),h("div",{class:"hero"},h("h1",{},"ما عندك سيرفرات"),h("p",{},"لازم تكون مالك سيرفر فيه Valk."),h("button",{class:"btn g",on:{click:()=>logout()}},"خروج")));return}
  const keep=recall("vs");if(keep&&S.servers.find(s=>s.id===keep))return enter(keep);showServers()}
-async function enter(sid){S.sid=sid;store("vs",sid);S.view="overview";S.dirty={};try{S.cfg=await api(`/api/s/${sid}/config`)}catch(e){return toast(e.message,1)}shell()}
+async function enter(sid){S.sid=sid;store("vs",sid);S.view="city";S.dirty={};try{S.cfg=await api(`/api/s/${sid}/config`)}catch(e){return toast(e.message,1)}shell()}
 
 /* ---------- الهيكل ---------- */
 function topbar(inApp){const sv=S.servers.find(s=>s.id===S.sid);
@@ -185,7 +185,7 @@ function topbar(inApp){const sv=S.servers.find(s=>s.id===S.sid);
   inApp?h("button",{class:"ibtn","aria-label":"الإعدادات",title:"الإعدادات",on:{click:()=>nav("settings")}},ic("settings",20)):"",
   S.tok?h("button",{class:"ibtn","aria-label":"خروج",title:"خروج",on:{click:()=>logout()}},ic("out",20)):"")}
 function pages(){return S.cfg.sections.filter(s=>(s.lists||[]).length&&!s.special)}
-function navItems(){return[{id:"overview",t:"نظرة عامة",i:"overview"},{id:"city",t:"مدينة السيرفر",i:"pulse"},...pages().map(s=>({id:s.id,t:s.title,i:s.icon})),{id:"settings",t:"الإعدادات",i:"settings"}]}
+function navItems(){return[{id:"city",t:"مدينة السيرفر",i:"pulse"},{id:"overview",t:"نظرة عامة",i:"overview"},...pages().map(s=>({id:s.id,t:s.title,i:s.icon})),{id:"settings",t:"الإعدادات",i:"settings"}]}
 function sideState(){const s=$("sd"),b=$("bd");if(s)s.className="side"+(S.side?" open":"");if(b)b.className="bd"+(S.side?" on":"")}
 function nav(v,focus){S.view=v;S.focus=focus||null;S.side=false;shell()}
 function shell(){const sv=S.servers.find(s=>s.id===S.sid)||{};
