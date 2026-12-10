@@ -34,10 +34,13 @@
   </div>
 </div>
 
+<section id="tear" class="tear"><div class="tear-box"><canvas id="tearcv" aria-label="ورقة تتمزق مع حركة المؤشر لتكشف كوكب Valk"></canvas><span class="tear-hint">حرّك المؤشر لتمزيق الورقة</span></div></section>
+
 <section id="city" style="padding-top:20px"><div class="wrap">
 <h2 style="text-align:center">مدينة سيرفرك</h2>
 <p style="text-align:center;color:var(--mut)">كل مبنى ميزة بالبوت، وكل ما يكبر السيرفر تكبر المدينة. من لوحة التحكم تعدّل الإعدادات من المدينة نفسها.</p>
-<div class="planet-frame"><iframe src="planet.html?hero=1" title="مدينة السيرفر ثلاثية الأبعاد" loading="lazy"></iframe></div></div></section>
+<div class="planet-frame"><iframe src="planet.html?hero=1" title="مدينة السيرفر ثلاثية الأبعاد" loading="lazy"></iframe></div>
+<p style="text-align:center;margin-top:22px"><a class="btn" id="openpanel" href="panel.html">فتح لوحة التحكم</a></p></div></section>
 
 <section id="stats" style="padding-top:34px"><div class="wrap"><div class="stats">
   <div class="stat"><b id="n-games">–</b><span>مجموعة ألعاب</span></div>
@@ -211,4 +214,5 @@
   v.muted=true;v.defaultMuted=true;v.volume=0;
   v.addEventListener("volumechange",function(){if(!v.muted||v.volume>0){v.muted=true;v.volume=0;}});
 })();
-</script><script src="js/bg.js?v=1" defer></script></body></html>
+</script><script src="js/bg.js?v=1" defer></script><script>(function(){var a=document.getElementById("openpanel"),ok=false;try{ok=!!localStorage.getItem("vt")}catch(e){}if(a)a.textContent=ok?"فتح لوحة التحكم":"الدخول بحساب زرزور وفتح اللوحة"})()</script>
+<script src="js/tear.js" defer></script></body></html>
