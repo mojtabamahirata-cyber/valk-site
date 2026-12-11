@@ -1,218 +1,35 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Valk — بوت عربي لمنصة زرزور: دعم ذكي، حماية، تذاكر، ألعاب</title>
-<meta name="description" content="Valk بوت عربي لمنصة زرزور: يجاوب أعضاءك من معلومات سيرفرك، ويحميه من الانقلاب والتخريب، مع تذاكر وأوامر مخصصة وألعاب جماعية.">
-<meta property="og:title" content="Valk"><meta property="og:image" content="assets/poster.jpg">
-<meta name="theme-color" content="#07061A">
-<link rel="icon" href="assets/logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=2.89"><link rel="stylesheet" href="css/formal.css?v=1"></head>
-<body data-page="home">
-<header id="nav"></header>
-<main>
-
-<div class="home-hero">
-  <div class="wordmark" aria-hidden="true">Valk</div>
-  <div class="wrap home-grid">
-    <div class="copy">
-      <span class="pill rise" style="--i:0">بوت عربي لمنصة زرزور</span>
-      <h1 class="rise" style="--i:1">علّم Valk عن سيرفرك وخله يجاوب أعضاءك</h1>
-      <p class="lead rise" style="--i:2">يجاوب من معلوماتك فقط، وإذا السؤال خارجها يوجّه العضو للمكان الصحيح. وبنفس البوت: حماية، تذاكر، أوامر مخصصة وألعاب.</p>
-      <div class="cta rise" style="--i:3"><span data-link="inviteUrl" data-label="أضف Valk لسيرفرك"></span><a class="btn ghost" href="commands.html">شوف الأوامر</a></div>
-      <div class="note rise" style="--i:4">كل الأوامر بالعربي وبدون إعداد معقد.</div>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Valk — حماية وإدارة مجتمعك بذكاء</title>
+    <meta name="description" content="فالك Valk — بوت حماية، ترفيه، وإدارة السيرفرات مع لوحة تحكم دائمة ومراقبة حية." />
+    <meta property="og:title" content="Valk — حماية وإدارة مجتمعك بذكاء" />
+    <meta property="og:description" content="فالك Valk — بوت حماية، ترفيه، وإدارة السيرفرات مع لوحة تحكم دائمة ومراقبة حية." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot" dir="rtl" style="font-family:system-ui,sans-serif;padding:3rem 2rem;line-height:1.8;color:#0A0A0D">جاري تحميل Valk…</div>
     </div>
-    <div class="sim rise" style="--i:3" role="group" aria-label="محاكاة الدعم الذكي">
-      <div class="sim-top"><span>محاكاة الدعم الذكي</span><span class="badge soon">سيرفر تجريبي</span></div>
-      <ul class="sim-kb" aria-label="المعلومات المضافة"><li>سعر الاشتراك</li><li>أوقات الدعم</li><li>التقديم للفريق</li></ul>
-      <div class="sim-log" id="sim-log" aria-live="polite"><div class="sim-empty" style="color:var(--dim);font-size:14px">اختر سؤال من تحت أو اكتب سؤالك.</div></div>
-      <div class="sim-q"><button type="button" data-q="كم سعر الاشتراك؟">كم سعر الاشتراك؟</button><button type="button" data-q="متى يشتغل الدعم؟">متى يشتغل الدعم؟</button><button type="button" data-q="شلون أطبخ دولمة؟">شلون أطبخ دولمة؟</button></div>
-      <form class="sim-form" id="sim-form" autocomplete="off"><input id="sim-in" type="text" maxlength="200" placeholder="اكتب سؤالك" aria-label="سؤالك"><button class="btn" type="submit">اسأل</button></form>
-      <p class="sim-cap">بيانات تجريبية. بالبوت الحقيقي تضيف معلومات سيرفرك بالأمر «اضف معلومة».</p>
-    </div>
-  </div>
-</div>
+    <script>
+      (function () {
+        function msg(t) { var b = document.getElementById('boot'); if (b) b.innerHTML = t; }
+        window.addEventListener('error', function (e) {
+          var src = e.target && (e.target.src || e.target.href);
+          msg('تعذّر تحميل الموقع: ' + (src || e.message || 'خطأ غير معروف'));
+        }, true);
+        setTimeout(function () {
+          msg('GitHub يعرض ملفات المصدر بدون build.<br>افتح Settings ← Pages ← Source واختر <b>GitHub Actions</b>، ثم Actions ← pages ← Run workflow.');
+        }, 4000);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
 
-<section id="tear" class="tear"><div class="tear-box"><canvas id="tearcv" aria-label="ورقة تتمزق مع حركة المؤشر لتكشف كوكب Valk"></canvas><span class="tear-hint">حرّك المؤشر لتمزيق الورقة</span></div></section>
-
-<section id="city" style="padding-top:20px"><div class="wrap">
-<h2 style="text-align:center">مدينة سيرفرك</h2>
-<p style="text-align:center;color:var(--mut)">كل مبنى ميزة بالبوت، وكل ما يكبر السيرفر تكبر المدينة. من لوحة التحكم تعدّل الإعدادات من المدينة نفسها.</p>
-<div class="planet-frame"><iframe src="planet.html?hero=1" title="مدينة السيرفر ثلاثية الأبعاد" loading="lazy"></iframe></div>
-<p style="text-align:center;margin-top:22px"><a class="btn" id="openpanel" href="panel.html">فتح لوحة التحكم</a></p></div></section>
-
-<section id="stats" style="padding-top:34px"><div class="wrap"><div class="stats">
-  <div class="stat"><b id="n-games">–</b><span>مجموعة ألعاب</span></div>
-  <div class="stat"><b id="n-ok">–</b><span>ميزة شغالة</span></div>
-  <div class="stat"><b id="n-cmd">–</b><span>أمر موثّق</span></div>
-  <div class="stat"><b id="n-soon">–</b><span>ميزة قادمة</span></div>
-</div></div></section>
-
-<section id="support"><div class="wrap feat">
-  <div>
-    <h2>دعم ذكي من معلومات سيرفرك</h2>
-    <p>أضف معلومات سيرفرك مرة وحدة، وأي عضو يكتب «اسأل» وسؤاله فيجاوب البوت من اللي أضفته فقط.</p>
-    <ul>
-      <li><span data-vi="check" data-s="18"></span><span>السؤال الخارج عن النطاق ينرفض ويتوجّه العضو لروم تحدده.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>روم دعم ذكي: كل سؤال بيه يتجاوب تلقائياً بدون كلمة «اسأل».</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>إذا السؤال ما يشبه أي معلومة، البوت ما يستدعي الذكاء الاصطناعي أصلاً.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>تضيف المعلومة بالرد على أي رسالة: «اضف معلومة».</span></li>
-    </ul>
-  </div>
-  <div class="mock">
-    <div class="chat" style="background:none;box-shadow:none;padding:0;backdrop-filter:none">
-      <div class="msg"><div class="av">م</div><div><b>المشرف</b><div class="bub">اضف معلومة سعر الاشتراك | الاشتراك الشهري 5 دولار ويتجدد تلقائياً</div></div></div>
-      <div class="msg"><div class="av bot"><img src="assets/logo.svg" alt=""></div><div><b>Valk</b><div class="bub">انحفظت المعلومة #1: «سعر الاشتراك»</div></div></div>
-      <div class="msg"><div class="av">ع</div><div><b>عضو</b><div class="bub">اسأل كم سعر الاشتراك</div></div></div>
-      <div class="msg"><div class="av bot"><img src="assets/logo.svg" alt=""></div><div><b>Valk</b><div class="bub">الاشتراك الشهري 5 دولار ويتجدد تلقائياً.</div></div></div>
-    </div>
-    <p class="cap">مثال على الأوامر.</p>
-  </div>
-</div></section>
-
-<section id="commands-feat"><div class="wrap feat flip">
-  <div>
-    <h2>أوامر مخصصة تبنيها بالكلمات</h2>
-    <p>صف اللي تريده، والذكاء الاصطناعي يبني الأمر وتشوفه قبل ما تحفظه.</p>
-    <ul>
-      <li><span data-vi="check" data-s="18"></span><span>تشتغل بكلمة، أو عند دخول عضو، أو عند فتح تذكرة وإغلاقها.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>تستخدم {user} و{name} و{server} داخل الرد.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>ردود نصية فقط. الأمر المخصص ما ينفذ حظر ولا حذف.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>تكتبها يدوي بسطر واحد: امر جديد كلمة = الرد.</span></li>
-    </ul>
-  </div>
-  <div class="mock">
-    <div class="chat" style="background:none;box-shadow:none;padding:0;backdrop-filter:none">
-      <div class="msg"><div class="av">م</div><div><b>المشرف</b><div class="bub">سوي امر لما أحد يسأل عن الدوام جاوبه من 9 إلى 5</div></div></div>
-      <div class="msg"><div class="av bot"><img src="assets/logo.svg" alt=""></div><div><b>Valk</b><div class="bub">معاينة الأمر:
-يشتغل: لما أحد يكتب «الدوام»
-الرد: الدوام من 9 إلى 5
-
-تحفظه؟</div><div class="row"><span class="yes">حفظ</span><span class="no">إلغاء</span></div></div></div>
-    </div>
-    <p class="cap">مثال على بناء أمر.</p>
-  </div>
-</div></section>
-
-<section id="tickets"><div class="wrap feat">
-  <div>
-    <h2>تذاكر بأقسام وملخص ذكي</h2>
-    <p>العضو يختار القسم بزر وينفتح له روم خاص مع الإدارة. وعند الإغلاق يوصل فريقك ملخص جاهز.</p>
-    <ul>
-      <li><span data-vi="check" data-s="18"></span><span>أقسام بأزرار: لوحة تذاكر الدعم | دعم فني، مشتريات.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>زر استلام، وإضافة أعضاء للتذكرة بالمنشن.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>ملخص بروم السجل لكل تذكرة تنسكر، ونسخة كاملة بأمر «نسخة تذكرة» مع رقمها.</span></li>
-      <li><span data-vi="check" data-s="18"></span><span>إحصائيات: متوسط مدة الإغلاق وأكثر الإدارة استلاماً.</span></li>
-    </ul>
-  </div>
-  <div class="mock">
-    <div class="msg"><div class="av bot"><img src="assets/logo.svg" alt=""></div><div style="flex:1"><b>Valk</b>
-      <div class="bub"><strong>تذكرة #12 انسكرت — قسم مشتريات</strong>
-<div class="stat-line"><span>المدة</span><b>24 د</b></div><div class="stat-line"><span>الرسائل</span><b>6</b></div>
-الملخص:
-1. المشكلة: الاشتراك ما فعّل بعد الدفع
-2. الإجراء: فعّله المشرف يدوياً
-3. الحالة: انحلت</div></div></div>
-    <p class="cap">مثال على ملخص تذكرة بروم السجل.</p>
-  </div>
-</div></section>
-
-<section id="protect"><div class="wrap">
-  <div class="sec-h"><h2>حماية تشتغل بدالك</h2><p>مانع انقلاب يسترجع اللي ينحذف، وكاشف تصيد وسلوك مشبوه، وأمان يرتفع تلقائياً عند الشك بهجوم.</p></div>
-  <div class="guard-grid" id="guard"></div>
-</div></section>
-
-<section id="panel"><div class="wrap"><div class="band feat flip">
-  <div>
-    <h2>لوحة تحكم بالمتصفح</h2>
-    <p>اكتب «لوحة التحكم» بسيرفرك وراح يوصلك بالخاص رابط يفتح اللوحة مباشرة. أو سجّل الدخول بحساب زرزور.</p>
-    <p>تدير الحماية والترحيب والردود والمستويات بدون كتابة أي أمر.</p>
-    <div class="cta" style="justify-content:flex-start;margin:0"><a class="btn" href="panel.html">افتح لوحة التحكم</a></div>
-  </div>
-  <div class="mock">
-    <div class="msg"><div class="av bot"><img src="assets/logo.svg" alt=""></div><div><b>Valk (رسالة خاصة)</b><div class="bub">لوحة تحكم Valk
-
-افتح الرابط وتدخل مباشرة.
-الرابط ينتهي بعد 10 دقايق ويشتغل مرة وحدة.</div></div></div>
-    <p class="cap">رابط الدخول يوصل لمالك السيرفر فقط.</p>
-  </div>
-</div></div></section>
-
-<section id="features"><div class="wrap">
-  <div class="sec-h"><h2>كل مميزات Valk</h2><p>«شغال» يعني موجود بالبوت اليوم. «قريباً» يعني مخطط وما انبنى بعد. ما نكتب ميزة غير موجودة كأنها موجودة.</p></div>
-  <div class="tabs" id="tabs"></div>
-  <div class="grid" id="grid"></div>
-</div></section>
-
-<section id="fun"><div class="wrap">
-  <div class="sec-h"><h2>15 نظام ترفيه يخلّون سيرفرك حي</h2><p>ذكريات يختارها الأعضاء، محكمة فكاهية، رسائل سرية، صناديق وسوق تبادل، ألغاز جماعية ومتحف للإنجازات. كلها اختيارية والمشرف يتحكم فيها.</p></div>
-  <div class="fun-strip"><span title="الذاكرة الجماعية" data-vi="scroll"></span><span title="محكمة زرزور" data-vi="scale"></span><span title="الرسائل السرية" data-vi="mail"></span><span title="الرادار الاجتماعي" data-vi="radar"></span><span title="صندوق المفاجآت" data-vi="box"></span><span title="التوأم العشوائي" data-vi="users"></span><span title="إذاعة زرزور" data-vi="radio"></span><span title="سوق التبادل" data-vi="swap"></span><span title="الصورة الغامضة" data-vi="search"></span><span title="بطاقة الشخصية" data-vi="idcard"></span><span title="التوقعات الجماعية" data-vi="spark"></span><span title="الأرشيف الغامض" data-vi="key"></span><span title="المقالب الآمنة" data-vi="dice"></span><span title="متحف زرزور" data-vi="museum"></span><span title="التحديات الخفية" data-vi="eye"></span></div>
-  <a class="btn" href="fun.html">شوف كل الأنظمة</a>
-</div></section>
-
-<section id="uno"><div class="wrap">
-  <div class="sec-h"><h2>أونو بالستيكرات</h2><p>كل لاعب يرسل ستيكر الورقة بدوره. الورقة غير القانونية أو اللي مو بيدك تنحذف والبوت يخبرك.</p></div>
-  <div class="demo">
-    <div class="chat">
-      <div class="msg"><div class="av">س</div><div><b>سارة</b><div class="bub">اونو</div></div></div>
-      <div class="msg"><div class="av bot"><img src="assets/logo.svg" alt=""></div><div><b>Valk</b><div class="bub">أونو — لوبي (1/6)
-سارة
-انضموا، وصاحب اللعبة يضغط «ابدأ».</div></div></div>
-      <div class="msg"><div class="av">ع</div><div><b>علي</b><div class="bub">احمر 7</div></div></div>
-      <div class="msg"><div class="av bot"><img src="assets/logo.svg" alt=""></div><div><b>Valk</b><div class="bub">علي لعب 7
-الدور: سارة</div></div></div>
-    </div>
-    <ul class="list">
-      <li><b>أوراقي</b> تظهر لك بس برسالة مؤقتة.</li>
-      <li>تلعب بالستيكر أو بالكتابة («احمر 5»، «+4 ازرق») أو بالأزرار.</li>
-      <li>إذا لاعب غاب، أي لاعب يكدر يتخطاه بعد دقيقتين.</li>
-      <li>ترتيب أسبوعي وشهري وإجمالي لكل لعبة.</li>
-    </ul>
-  </div>
-</div></section>
-
-<section id="intro"><div class="wrap">
-  <div class="sec-h"><h2>شوف Valk بدقيقة</h2></div>
-  <div class="video" style="margin-top:0">
-    <video id="v" autoplay muted loop playsinline disablepictureinpicture disableremoteplayback controlslist="nodownload noplaybackrate" preload="metadata" poster="assets/poster.jpg" aria-label="مقدمة Valk (بدون صوت)">
-      <source src="assets/valk_intro.mp4" type="video/mp4"></video>
-  </div>
-</div></section>
-
-<section><div class="wrap">
-  <div class="sec-h"><h2>ابدأ بثلاث خطوات</h2></div>
-  <ol class="steps">
-    <li>أضف Valk لسيرفرك على زرزور وأعطه صلاحيات الإدارة (فوق رتب الأدمنية).</li>
-    <li>اكتب <b>اعداد سريع</b> يجهّز لك روم السجل وروم الدعم الذكي ولوحة التذاكر.</li>
-    <li>اكتب <b>العاب</b> لتشوف كل الألعاب، أو <b>اونو</b> لتبدأ أول لعبة.</li>
-  </ol>
-  <div class="cta" style="margin-top:22px;justify-content:flex-start"><a class="btn ghost" href="support.html">محتاج مساعدة؟</a></div>
-</div></section>
-</main>
-<footer id="foot"></footer>
-<script src="js/icons.js"></script><script src="js/config.js?v=2.89"></script><script src="js/data.js?v=2.89"></script><script src="js/app.js?v=2.89"></script><script src="js/home.js?v=2.89"></script>
-<script>
-(function(){
-  var F=window.VALK_FEATURES, C=window.VALK_COMMANDS;
-  var cats=["الكل"].concat(F.map(function(f){return f.cat;}).filter(function(c,i,a){return a.indexOf(c)===i;}));
-  var cur="الكل",tabs=document.getElementById("tabs"),grid=document.getElementById("grid");
-  function card(f){return '<div class="card"><h3>'+f.title+'<span class="badge '+f.status+'">'+(f.status==="ok"?"شغال":"قريباً")+'</span></h3><p>'+f.desc+'</p></div>';}
-  function draw(){
-    tabs.innerHTML=cats.map(function(c){return '<button class="tab '+(c===cur?'on':'')+'" data-c="'+c+'">'+c+'</button>';}).join("");
-    grid.innerHTML=F.filter(function(f){return cur==="الكل"||f.cat===cur;}).map(card).join("");
-    tabs.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){cur=b.dataset.c;draw();};});
-  }
-  draw();
-  document.getElementById("guard").innerHTML=F.filter(function(f){return f.cat==="الحماية";}).map(card).join("");
-  document.getElementById("n-games").textContent=F.filter(function(f){return f.cat==="الألعاب";}).length;
-  document.getElementById("n-ok").textContent=F.filter(function(f){return f.status==="ok";}).length;
-  document.getElementById("n-soon").textContent=F.filter(function(f){return f.status==="soon";}).length;
-  document.getElementById("n-cmd").textContent=C.length;
-  // الفيديو بدون صوت إجباري (لا زر تشغيل ولا إطفاء)، حتى لو حاول المتصفح يرجّع الصوت نكتمه
-  var v=document.getElementById("v");
-  v.muted=true;v.defaultMuted=true;v.volume=0;
-  v.addEventListener("volumechange",function(){if(!v.muted||v.volume>0){v.muted=true;v.volume=0;}});
-})();
-</script><script src="js/bg.js?v=1" defer></script><script>(function(){var a=document.getElementById("openpanel"),ok=false;try{ok=!!localStorage.getItem("vt")}catch(e){}if(a)a.textContent=ok?"فتح لوحة التحكم":"الدخول بحساب زرزور وفتح اللوحة"})()</script>
-<script src="js/tear.js" defer></script></body></html>
