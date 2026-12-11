@@ -1,0 +1,6 @@
+{
+  "name": "Flowmead",
+  "description": "Automation that adapts to every team — interactive workflow builder and department use cases.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

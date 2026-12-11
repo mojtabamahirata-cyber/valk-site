@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Valk — حماية وإدارة مجتمعك بذكاء</title>
+    <meta name="description" content="فالك Valk — بوت حماية، ترفيه، وإدارة السيرفرات مع لوحة تحكم دائمة ومراقبة حية." />
+    <meta property="og:title" content="Valk — حماية وإدارة مجتمعك بذكاء" />
+    <meta property="og:description" content="فالك Valk — بوت حماية، ترفيه، وإدارة السيرفرات مع لوحة تحكم دائمة ومراقبة حية." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot" dir="rtl" style="font-family:system-ui,sans-serif;padding:3rem 2rem;line-height:1.8;color:#0A0A0D">جاري تحميل Valk…</div>
+    </div>
+    <script>
+      (function () {
+        function msg(t) { var b = document.getElementById('boot'); if (b) b.innerHTML = t; }
+        window.addEventListener('error', function (e) {
+          var src = e.target && (e.target.src || e.target.href);
+          msg('تعذّر تحميل الموقع: ' + (src || e.message || 'خطأ غير معروف'));
+        }, true);
+        setTimeout(function () {
+          msg('GitHub يعرض ملفات المصدر بدون build.<br>افتح Settings ← Pages ← Source واختر <b>GitHub Actions</b>، ثم Actions ← pages ← Run workflow.');
+        }, 4000);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
