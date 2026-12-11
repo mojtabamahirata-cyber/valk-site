@@ -60,6 +60,13 @@ button{font:inherit;color:inherit}
 }
 #zm{position:fixed;z-index:4;inset-inline-start:16px;top:70px;display:flex;flex-direction:column;gap:8px}#zm button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0E1223e6;font-size:22px;cursor:pointer;line-height:1}#zm button:hover{background:#1E293B}.hero #zm,.emb #zm{top:16px}.go{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;cursor:pointer;font-size:14px}.go:hover{background:#ffffff1a}#atkr{display:block;margin-top:6px;color:var(--mut);font-size:12px}.emb .bar,.emb #hint,.hero .bar,.hero #hint{display:none!important}.hero #panel{top:16px}.emb .bar,.emb #hint{display:none}.emb #hud input{display:none}.emb #panel{top:16px}
 #sc{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}#sc .go{margin:0;min-height:40px;font-size:13px}#feed{margin-top:8px;max-height:100px;overflow:hidden;font-size:12px;color:var(--mut);line-height:1.7}#feed div:first-child{color:var(--txt)}#atkr{font-size:12px;color:var(--mut);margin-top:6px}.fix{min-height:36px;margin:4px 0 0;padding:0 12px;border-radius:10px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer;font-size:12px}
+#panel{display:grid;grid-template-columns:320px 300px;gap:18px;width:680px;max-width:calc(100vw - 32px)}
+.pm{min-width:0}.pc{border-inline-start:1px solid var(--line);padding-inline-start:16px;max-height:calc(100vh - 130px);overflow:auto;display:flex;flex-direction:column;gap:8px}
+.pch{font-weight:600;position:sticky;top:0;background:#0E1420;padding-bottom:6px;z-index:1}.pch small{color:var(--mut);font-weight:400;margin-inline-start:8px}
+.cc{display:block;text-align:start;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#ffffff08;cursor:pointer;transition:border-color .2s,background .2s}
+.cc:hover{border-color:var(--acc);background:#ffffff0f}.cc.ok{border-color:var(--on)}
+.cc b{display:block;font-size:14px}.cc span{display:block;color:var(--mut);font-size:12.5px;line-height:1.6;margin-top:2px}
+@media(max-width:720px){#panel{display:block;width:auto}.pc{border:0;padding:12px 0 0;max-height:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -74,6 +81,7 @@ button{font:inherit;color:inherit}
  <div class="r"><span>المرحلة: <b id="stg"></b></span><span>المباني: <b id="bld"></b></span></div>
 <div id="sc"><button class="go" data-s="raid">غارة انضمام</button><button class="go" data-s="spam">سبام رسائل</button><button class="go" data-s="links">روابط تصيّد</button><button class="go" data-s="nuke">تخريب إداري</button></div><div id="feed" aria-live="polite"></div><div id="atkr"></div></section><div id="zm"><button id="zi" aria-label="تقريب">+</button><button id="zo" aria-label="تبعيد">−</button></div>
 <p id="hint">اسحب لتدوير الكوكب وقرّب لتشوف الشوارع والسيارات والناس، واضغط على أي وزارة لتعديل إعداداتها</p>
+<script src="js/data.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
@@ -81,14 +89,18 @@ const $=id=>document.getElementById(id);
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(!window.THREE){$('hint').textContent='تعذّر تحميل مكتبة الرسوم ثلاثية الأبعاد. تأكد من الاتصال وأعد التحميل.';$('hint').style.display='block';return}
 const R=5,MAX=720;
-let M=null,ST=null;const nz=x=>+x||0,STAT={guard:o=>nz(o.violations)+" مخالفة مسجّلة · "+nz(o.cases)+" قضية · "+nz(o.warnings)+" عضو محذَّر · "+nz(o.trusted)+" عضو موثوق",levels:o=>nz(o.xp_users)+" عضو عنده نقاط",report:o=>nz(o.events)+" حدث مسجّل",welcome:o=>nz(o.members)+" عضو بالسيرفر"};const Dn=(id,n,d,col,mk,ml,t,k,go)=>({id,n,d,col,mk,ml,t,k,go});
+let M=null,ST=null;
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CM={guard:{c:['الحماية والعامة','الإشراف']},games:{c:['الألعاب','الترفيه']},support:{c:['الذكاء الاصطناعي']},levels:{c:['المجتمع']},welcome:{k:/ترحيب|قوانين|كابتشا/},bye:{k:/وداع/},report:{k:/تقرير|نشاط/},updates:{k:/تحديث/}};
+function cardsFor(d){const m=CM[d.id]||{},L=(window.VALK_COMMANDS||[]).filter(c=>(m.c||[]).includes(c.cat)||(m.k&&m.k.test(c.cmd+' '+c.desc)));
+ return '<div class="pch">أوامر '+esc(d.n.replace('مبنى ',''))+'<small>'+L.length+'</small></div>'+(L.length?L.map(c=>'<button class="cc" data-c="'+esc(c.cmd.split('|')[0].trim())+'"><b>'+esc(c.cmd)+'</b><span>'+esc(c.desc)+'</span></button>').join(''):'<p class="ds">ما في أوامر مرتبطة بهذا المبنى. إعداداته من الأزرار.</p>')}const nz=x=>+x||0,STAT={guard:o=>nz(o.violations)+" مخالفة مسجّلة · "+nz(o.cases)+" قضية · "+nz(o.warnings)+" عضو محذَّر · "+nz(o.trusted)+" عضو موثوق",levels:o=>nz(o.xp_users)+" عضو عنده نقاط",report:o=>nz(o.events)+" حدث مسجّل",welcome:o=>nz(o.members)+" عضو بالسيرفر"};const Dn=(id,n,d,col,mk,ml,t,k,go)=>({id,n,d,col,mk,ml,t,k,go});
 const D=[
 Dn('welcome','مبنى الاستقبال','يرحّب بالأعضاء الجدد أول ما يدخلون السيرفر.',0x6FB7A8,'welcome_enabled','رسالة الترحيب',[['captcha_enabled','كابتشا للأعضاء الجدد']],null,'welcome'),
 Dn('bye','مبنى الوداع','يودّع الأعضاء المغادرين.',0x8FA8D8,'goodbye_enabled','رسالة الوداع',[],null,'welcome'),
 Dn('guard','مبنى الحماية','درع حول المدينة ضد الاقتحام والتخريب.',0xC97B7B,'guard:enabled','تفعيل مانع الانقلاب',[['antispam_enabled','مانع السبام'],['antiflood_join_enabled','مانع الغارات'],['guard:strict','وضع الصرامة'],['anti_links_enabled','مانع الروابط']],{l:'مانع السب بالذكاء الاصطناعي',key:'ai_profanity_level',o:['معطّل','خفيف','متوسط','قوي'],vals:['off','light','medium','high']},'guard'),
 Dn('levels','مبنى المستويات','نقاط وترقيات ورتب للأعضاء النشطين.',0xD4B483,'lv:enabled','نظام المستويات والخبرة',[],null,'levels'),
 Dn('report','مبنى التقارير','تقرير نشاط دوري عن السيرفر.',0xA79BD0,'activity_enabled','تقرير النشاط الدوري',[['activity_show_top_member','إظهار أنشط عضو']],{l:'تكرار التقرير',key:'activity_interval_hours',o:['كل 6 ساعات','كل 12 ساعة','يومياً','كل 3 أيام'],vals:[6,12,24,72]},'report'),
-Dn('games','مبنى الألعاب','ألعاب جماعية وسوق عملات للأعضاء.',0xC48FAF,'roulette_enabled','الروليت',[['market_enabled','سوق العملات'],['bomb_game_enabled','لعبة القنبلة'],['flappy_enabled','فلابي']],{l:'أقل لاعبين للروليت',key:'roulette_min_players',o:['2','4','6','10'],vals:[2,4,6,10]},'fun'),
+Dn('games','مبنى الترفيه والألعاب','ألعاب جماعية وسوق عملات للأعضاء.',0xC48FAF,'roulette_enabled','الروليت',[['market_enabled','سوق العملات'],['bomb_game_enabled','لعبة القنبلة'],['flappy_enabled','فلابي']],{l:'أقل لاعبين للروليت',key:'roulette_min_players',o:['2','4','6','10'],vals:[2,4,6,10]},'fun'),
 Dn('support','مبنى الذكاء الاصطناعي','البوت يدردش ويجاوب بالذكاء الاصطناعي.',0x7EC4C0,'ai_chat_enabled','الدردشة بالذكاء الاصطناعي',[],null,'fun'),
 Dn('updates','مبنى التحديثات','إعلان كل إصدار جديد من Valk بروم سيرفرك.',0xD39A6A,'updates:enabled','استقبال إعلانات التحديثات',[],null,'updates')
 ];
@@ -176,12 +188,13 @@ function select(id){sel=id;document.body.classList.toggle('sel',!!id);panel(id);
 function panel(id){const el=$('panel');if(!id){el.hidden=true;return}
  const d=D.find(x=>x.id===id),s=S[id],N=d.k?d.k.o.length:0;let ticks='';
  for(let i=0;i<N;i++){const a=ang(i,N)*Math.PI/180;ticks+='<u style="left:'+(75+Math.sin(a)*64)+'px;top:'+(75-Math.cos(a)*64)+'px"></u>'}
- el.innerHTML='<div class="hd"><span class="dot" style="background:#'+hex(d.col)+'"></span><h2>'+d.n+'</h2><button class="x" aria-label="إغلاق اللوحة">×</button></div><p class="ds">'+d.d+'</p>'+(ST&&STAT[d.id]?'<p class="ds">'+STAT[d.id](ST)+'</p>':'')+
+ el.innerHTML='<div class="pm"><div class="hd"><span class="dot" style="background:#'+hex(d.col)+'"></span><h2>'+d.n+'</h2><button class="x" aria-label="إغلاق اللوحة">×</button></div><p class="ds">'+d.d+'</p>'+(ST&&STAT[d.id]?'<p class="ds">'+STAT[d.id](ST)+'</p>':'')+
  '<div class="row"><button class="sw" role="switch" data-t="m" aria-label="'+d.ml+'">'+PW+'</button><div><b>'+d.ml+'</b><small data-st></small></div></div>'+
  '<div class="rest">'+(d.k?'<div class="kw"><div class="ticks">'+ticks+'</div><div class="knob" tabindex="0" role="slider" aria-label="'+d.k.l+'" aria-valuemin="1" aria-valuemax="'+N+'"><i></i></div></div><div class="kl"><span>'+d.k.l+'</span><b></b></div>':'')+
  d.t.map(x=>'<div class="row"><button class="sw sm" role="switch" data-t="'+x[0]+'" aria-label="'+x[1]+'">'+PW+'</button><b>'+x[1]+'</b></div>').join('')+'</div>'+
- (EMB?'<button class="go" id="gob">افتح كل إعداداتها بلوحة التحكم</button>':'<p class="demo">عرض تجريبي: التعديلات تظهر على المدينة فقط. افتح المدينة من لوحة التحكم لتتحكم بإعداداتك الحقيقية.</p>');
+ (EMB?'<button class="go" id="gob">افتح كل إعداداتها بلوحة التحكم</button>':'<p class="demo">عرض تجريبي: التعديلات تظهر على المدينة فقط. افتح المدينة من لوحة التحكم لتتحكم بإعداداتك الحقيقية.</p>')+'</div><div class="pc">'+cardsFor(d)+'</div>';
  el.querySelector('.x').onclick=()=>select(null);
+ el.querySelectorAll('.cc').forEach(b=>b.onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.c).then(()=>{b.classList.add('ok');setTimeout(()=>b.classList.remove('ok'),900)})});
  if(EMB)$('gob').onclick=()=>parent.postMessage({valk:'go',v:d.go},'*');
  el.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(k==='m')s.m=!s.m;else s.t[k]=!s.t[k];emit(d,k);sync()});
  const kn=el.querySelector('.knob');if(!kn)return;
@@ -256,7 +269,7 @@ function tick(t){requestAnimationFrame(tick);t*=.001;const dt=Math.min(t-last,.0
  if(focus)P.quaternion.slerp(focus,reduce?1:.07);
  else if(!sel&&!reduce&&!ptr.size)P.quaternion.premultiply(qa.setFromAxisAngle(Y,dt*.12));
  const wide=innerWidth>720;
- P.position.x+=((sel&&wide?3.2:0)-P.position.x)*.08;P.position.y+=((sel&&!wide?2.6:0)-P.position.y)*.08;
+ P.position.x+=((sel&&wide?4.4:0)-P.position.x)*.08;P.position.y+=((sel&&!wide?2.6:0)-P.position.y)*.08;
  shown+=(target-shown)*.06;const n=Math.round(shown);if(bm.count!==n)bm.count=n;
  bc.forEach((b,i)=>{const on=S[b.d.id].m,p=reduce?0:Math.sin(t*2.4+i);
   b.beam.material.opacity+=((on?.34+.1*p:.07)-b.beam.material.opacity)*.15;
