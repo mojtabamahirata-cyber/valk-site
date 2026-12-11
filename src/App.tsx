@@ -252,7 +252,8 @@ export default function App() {
   // Listen for OAuth popup completion strictly verifying origin + window source
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
+      const apiOrigin = window.VALK_CONFIG?.apiBase ? new URL(window.VALK_CONFIG.apiBase).origin : window.location.origin;
+      if (event.origin !== window.location.origin && event.origin !== apiOrigin) return;
       if (popupRef.current && event.source !== popupRef.current) return;
 
       const data = event.data as { type?: string; error?: string } | null;
@@ -481,6 +482,7 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    localStorage.removeItem('valk_cloud_session');
     try {
       await fetch('/api/auth/logout', {
         method: 'POST',

@@ -1,0 +1,7 @@
+name = "valk-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "VALK_KV"
+id = "PASTE_KV_NAMESPACE_ID_HERE"
