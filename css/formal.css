@@ -1,0 +1,23 @@
+/* Valk — اتجاه رسمي أنيق (Minimalism & Swiss، من ui-ux-pro-max): خلفية slate داكنة، حدود رفيعة، لون تمييز واحد (شامبانيا)، حركة قصيرة وهادئة */
+:root{--ink:#020617;--ink2:#0B1120;--blue:#D4B483;--violet:#D4B483;--pink:#D4B483;--grad:linear-gradient(#D4B483,#D4B483);--txt:#F1F5F9;--mut:#94A3B8;--dim:#8493AA;--glass:#0E1223;--card:#0E1223;--bg2:#0B1120;--edge:#1E293B;--edge2:#334155;--line:#243046;--r:14px;--spring:cubic-bezier(.22,.61,.36,1)}
+body{background:#020617}
+body::before{background:radial-gradient(70vmax 40vmax at 50% -20%,rgba(148,163,184,.08),transparent 65%)!important}
+body::after{display:none!important}
+.wordmark{opacity:.035!important}
+h1,h2{font-weight:600}
+body[data-page] .btn{background:#D4B483!important;color:#0B0F1A!important;border:1px solid #D4B483!important;box-shadow:none!important;border-radius:10px!important;font-weight:600;min-height:44px}
+body[data-page] .btn:hover{background:#E0C493!important}
+body[data-page] .btn.ghost{background:transparent!important;color:var(--txt)!important;border-color:var(--edge2)!important}
+body[data-page] .btn.ghost:hover{background:rgba(255,255,255,.05)!important}
+body[data-page] .pill,body[data-page] .badge{box-shadow:none!important;text-shadow:none!important;background:transparent!important;border:1px solid var(--edge2)!important;color:var(--mut)!important}
+:focus-visible{outline:2px solid #D4B483!important;outline-offset:3px}
+.rise{animation-duration:.45s!important}
+.planet-frame{height:min(78vh,640px);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#020617}
+.planet-frame iframe{width:100%;height:100%;border:0;display:block}
+@media(max-width:720px){.planet-frame{height:70vh}}
+*,*::before,*::after{scroll-behavior:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.tear{padding:6px 6px 0}
+.tear-box{position:relative;height:clamp(300px,31vw,460px);max-width:1480px;margin:0 auto;overflow:hidden;background:linear-gradient(#B8C3D6,#92A2BD)}
+.tear-box canvas{width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+.tear-hint{position:absolute;bottom:14px;inset-inline:0;text-align:center;font-size:13px;color:#fff;pointer-events:none;transition:opacity .4s}

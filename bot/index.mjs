@@ -26,6 +26,7 @@ const xpMap = new Map();
 const joinTimestamps = new Map();
 const spamTracker = new Map();
 const unoMatches = new Map(); // channelId -> match state
+const unoSetupSessions = new Map(); // `${channelId}:${userId}` -> { guildId, index, queue }
 
 function createDefaultSettings() {
   return {
@@ -61,6 +62,7 @@ function createDefaultSettings() {
         wildEmojiOrUrl: '🃏',
         drawTwoStickerId: '',
       },
+      unoCardMap: {},
       xpPerMessage: 15,
     },
     welcome: {
@@ -118,20 +120,48 @@ async function sendAuditLog(guild, settings, title, description) {
   await ch.send({ embeds: [embed] }).catch(() => {});
 }
 
-// ---------- UNO CARD GAME ENGINE ----------
+// ---------- UNO CARD GAME ENGINE (55-Card Sticker/Emoji/Image Support) ----------
 const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
-const UNO_VALUES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '+2', 'Skip'];
+const UNO_COLOR_AR = { red: 'أحمر', blue: 'أزرق', green: 'أخضر', yellow: 'أصفر', wild: 'جوكر' };
+const UNO_COLOR_EMOJI = { red: '🟥', blue: '🟦', green: '🟩', yellow: '🟨', wild: '🃏' };
+const UNO_VALUES = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2'];
+const UNO_VAL_LABEL = {
+  skip: 'منع (Skip)',
+  reverse: 'عكس (Reverse)',
+  draw2: '+2',
+  wild: 'Wild',
+  draw4: 'Wild +4',
+};
+
+const UNO_SETUP_CARDS = [
+  ...UNO_COLORS.flatMap((c) =>
+    UNO_VALUES.map((v) => ({
+      key: `${c}_${v}`,
+      title: `${UNO_COLOR_EMOJI[c]} ${UNO_COLOR_AR[c]} — ${UNO_VAL_LABEL[v] || v}`,
+    }))
+  ),
+  { key: 'wild', title: '🃏 جوكر تغيير اللون (Wild)' },
+  { key: 'wild_draw4', title: '🃏 جوكر +4 (Wild +4)' },
+  { key: 'back', title: '⬛ خلفية البطاقة (Card Back)' },
+];
+
+function getCardKey(card) {
+  if (card.color === 'wild') return card.val === 'draw4' ? 'wild_draw4' : 'wild';
+  return `${card.color}_${card.val}`;
+}
 
 function buildDeck() {
   const deck = [];
   for (const color of UNO_COLORS) {
-    for (const val of UNO_VALUES) {
+    deck.push({ color, val: '0' });
+    for (const val of UNO_VALUES.filter((v) => v !== '0')) {
       deck.push({ color, val });
       deck.push({ color, val });
     }
   }
   for (let i = 0; i < 4; i++) {
-    deck.push({ color: 'wild', val: 'Wild' });
+    deck.push({ color: 'wild', val: 'wild' });
+    deck.push({ color: 'wild', val: 'draw4' });
   }
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -141,26 +171,51 @@ function buildDeck() {
 }
 
 function getCardBadge(card, settings) {
-  const a = settings.entertainment.unoCustomAssets;
-  const iconMap = {
-    red: a.redEmojiOrUrl || '🟥',
-    blue: a.blueEmojiOrUrl || '🟦',
-    green: a.greenEmojiOrUrl || '🟩',
-    yellow: a.yellowEmojiOrUrl || '🟨',
-    wild: a.wildEmojiOrUrl || '🃏',
-  };
-  const badge = iconMap[card.color] || '⬜';
-  const label = badge.startsWith('http') ? `${card.color.toUpperCase()} ${card.val}` : `${badge} ${card.val}`;
-  return { badge, label };
+  const key = getCardKey(card);
+  const mapped = settings.entertainment.unoCardMap?.[key] || '';
+  const valText = UNO_VAL_LABEL[card.val] || card.val;
+  const fallbackEmoji = UNO_COLOR_EMOJI[card.color] || '⬜';
+  const colorLabel = UNO_COLOR_AR[card.chosenColor || card.color] || card.color;
+
+  let stickerId = null;
+  let imageUrl = null;
+  let inlineIcon = fallbackEmoji;
+
+  if (mapped.startsWith('sticker:')) {
+    stickerId = mapped.slice('sticker:'.length).trim();
+    imageUrl = `https://media.discordapp.net/stickers/${stickerId}.png?size=240`;
+  } else if (/^\d{17,21}$/.test(mapped)) {
+    stickerId = mapped;
+    imageUrl = `https://media.discordapp.net/stickers/${stickerId}.png?size=240`;
+  } else if (mapped.startsWith('http://') || mapped.startsWith('https://')) {
+    imageUrl = mapped;
+  } else if (/^<a?:[^:]+:\d+>$/.test(mapped)) {
+    inlineIcon = mapped;
+    const m = mapped.match(/^<(a?):[^:]+:(\d+)>$/);
+    if (m) {
+      imageUrl = `https://cdn.discordapp.com/emojis/${m[2]}.${m[1] ? 'gif' : 'png'}?size=128`;
+    }
+  } else {
+    const a = settings.entertainment.unoCustomAssets;
+    const legacy = a[`${card.color}EmojiOrUrl`];
+    if (legacy) {
+      if (legacy.startsWith('http')) imageUrl = legacy;
+      else inlineIcon = legacy;
+    }
+  }
+
+  const label = `${inlineIcon} ${colorLabel} ${valText}`.trim();
+  return { badge: mapped || fallbackEmoji, label, stickerId, imageUrl };
 }
 
 function canPlayCard(card, topCard) {
-  return card.color === 'wild' || card.color === topCard.color || card.val === topCard.val;
+  const activeColor = topCard.chosenColor || topCard.color;
+  return card.color === 'wild' || card.color === activeColor || card.val === topCard.val;
 }
 
 function buildUnoTableEmbed(match, settings) {
   const top = match.topCard;
-  const { label, badge } = getCardBadge(top, settings);
+  const { label, imageUrl } = getCardBadge(top, settings);
   const currentPlayerId = match.players[match.turnIdx];
   const playersLine = match.players
     .map((pid, idx) => `${idx === match.turnIdx ? '▶ ' : ''}<@${pid}> (${match.hands[pid]?.length || 0} أوراق)`)
@@ -170,11 +225,11 @@ function buildUnoTableEmbed(match, settings) {
     .setColor(0x0a0a0d)
     .setTitle('Valk UNO Arena — طاولة اللعب')
     .setDescription(
-      `**الورقة الحالية:** ${label}\n**الدور الآن على:** <@${currentPlayerId}>\n\n${playersLine}`
+      `**الورقة الحالية:** ${label}\n**الاتجاه:** ${match.direction === 1 ? '↻ مع العقارب' : '↺ عكس العقارب'}\n**الدور الآن على:** <@${currentPlayerId}>\n\n${playersLine}`
     );
 
-  if (badge.startsWith('http')) {
-    embed.setThumbnail(badge);
+  if (imageUrl) {
+    embed.setImage(imageUrl);
   }
   return embed;
 }
@@ -208,6 +263,13 @@ const commands = [
       opt.setName('enabled').setDescription('تفعيل أو إيقاف').setRequired(true)
     ),
   new SlashCommandBuilder().setName('uno').setDescription('بدء لعبة أونو التفاعلية بأزرار وملصقات Valk'),
+  new SlashCommandBuilder()
+    .setName('unosetup')
+    .setDescription('معالج ضبط بطاقات أونو: يطلب منك كل بطاقة بلون ورقم محدد لترسل الملصق مباشرة')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addBooleanOption((opt) =>
+      opt.setName('reset').setDescription('البدء من أول بطاقة حتى لو كانت مضبوطة مسبقاً')
+    ),
   new SlashCommandBuilder().setName('rank').setDescription('عرض مستواك ونقاط التفاعل'),
   new SlashCommandBuilder().setName('quiz').setDescription('سؤال ترفيهي سريع من Valk'),
   new SlashCommandBuilder().setName('serverinfo').setDescription('إحصائيات السيرفر وحالة الحماية'),
@@ -311,6 +373,80 @@ client.on('messageCreate', async (message) => {
   if (message.author.bot || !message.guild) return;
 
   const guildId = message.guild.id;
+  const setupKey = `${message.channelId}:${message.author.id}`;
+  const setupSession = unoSetupSessions.get(setupKey);
+  if (setupSession) {
+    const rawText = message.content.trim();
+    if (/^(ايقاف|إيقاف|cancel|stop)$/i.test(rawText)) {
+      unoSetupSessions.delete(setupKey);
+      await message.reply('✓ تم إيقاف معالج بطاقات UNO وحفظ كل البطاقات التي أدخلتها.');
+      return;
+    }
+
+    const currentCard = setupSession.queue[setupSession.index];
+    if (!currentCard) {
+      unoSetupSessions.delete(setupKey);
+      return;
+    }
+
+    if (/^(تخطي|skip)$/i.test(rawText)) {
+      setupSession.index += 1;
+    } else {
+      let assetVal = '';
+      const sticker = message.stickers.first();
+      const emojiMatch = rawText.match(/<a?:[^:]+:\d+>/);
+      const attachment = message.attachments.first();
+
+      if (sticker) {
+        assetVal = `sticker:${sticker.id}`;
+      } else if (emojiMatch) {
+        assetVal = emojiMatch[0];
+      } else if (attachment?.url) {
+        assetVal = attachment.url;
+      } else if (/^https?:\/\//i.test(rawText)) {
+        assetVal = rawText;
+      }
+
+      if (!assetVal) {
+        await message.reply(
+          `⚠️ أرسل **ملصق (Sticker)** أو **إيموجي مخصص** أو **صورة** لبطاقة **${currentCard.title}**، أو اكتب \`تخطي\` أو \`إيقاف\`.`
+        );
+        return;
+      }
+
+      const settings = await getGuildSettings(guildId);
+      settings.entertainment.unoCardMap = settings.entertainment.unoCardMap || {};
+      settings.entertainment.unoCardMap[currentCard.key] = assetVal;
+      localGuildSettings.set(guildId, { settings, fetchedAt: Date.now() });
+
+      if (DASHBOARD_URL) {
+        await fetch(`${DASHBOARD_URL}/api/bot/uno-card/${encodeURIComponent(guildId)}`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${TOKEN}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ cardKey: currentCard.key, assetValue: assetVal }),
+        }).catch(() => {});
+      }
+
+      await message.reply(`✓ تم حفظ بطاقة **${currentCard.title}** (\`${currentCard.key}\`) بنجاح.`);
+      setupSession.index += 1;
+    }
+
+    if (setupSession.index >= setupSession.queue.length) {
+      unoSetupSessions.delete(setupKey);
+      await message.channel.send('🎉 اكتملت كل بطاقات UNO المطلوبة وحُفظت في لوحة التحكم! جرّب `/uno` الآن.');
+      return;
+    }
+
+    const nextCard = setupSession.queue[setupSession.index];
+    await message.channel.send(
+      `📌 **البطاقة التالية (${setupSession.index + 1}/${setupSession.queue.length}):**\nأرسل ملصق/إيموجي بطاقة: **${nextCard.title}** (\`${nextCard.key}\`) — أو اكتب \`تخطي\`.`
+    );
+    return;
+  }
+
   const settings = await getGuildSettings(guildId);
   const contentLower = message.content.toLowerCase();
 
@@ -421,6 +557,31 @@ client.on('interactionCreate', async (interaction) => {
       return;
     }
 
+    if (interaction.commandName === 'unosetup') {
+      const resetAll = interaction.options.getBoolean('reset') || false;
+      const existingMap = settings.entertainment.unoCardMap || {};
+      const queue = resetAll
+        ? [...UNO_SETUP_CARDS]
+        : UNO_SETUP_CARDS.filter((c) => !existingMap[c.key]);
+
+      if (queue.length === 0) {
+        await interaction.reply({
+          content:
+            '✓ جميع الـ 55 بطاقة مضبوطة بالفعل! استخدم `/unosetup reset:True` لإعادة ضبطها، أو عدّلها من لوحة التحكم.',
+          ephemeral: true,
+        });
+        return;
+      }
+
+      const setupKey = `${interaction.channelId}:${interaction.user.id}`;
+      unoSetupSessions.set(setupKey, { guildId, index: 0, queue });
+      const first = queue[0];
+      await interaction.reply(
+        `🃏 **بدء معالج ضبط بطاقات أونو (متبقي ${queue.length} بطاقة)**\nأرسل لي الآن ملصق (Sticker) أو إيموجي أو صورة بطاقة:\n**${first.title}** (\`${first.key}\`)\n*(اكتب \`تخطي\` للتجاوز أو \`إيقاف\` للخروج)*`
+      );
+      return;
+    }
+
     if (interaction.commandName === 'uno') {
       if (!settings.modules.games || !settings.entertainment.unoEnabled) {
         await interaction.reply({ content: 'لعبة أونو متوقفة من لوحة تحكم وزارة الترفيه.', ephemeral: true });
@@ -435,6 +596,7 @@ client.on('interactionCreate', async (interaction) => {
         deck: buildDeck(),
         topCard: null,
         turnIdx: 0,
+        direction: 1,
       };
       unoMatches.set(interaction.channelId, match);
 
@@ -542,7 +704,8 @@ client.on('interactionCreate', async (interaction) => {
       if (match.deck.length === 0) match.deck = buildDeck();
       const card = match.deck.pop();
       match.hands[interaction.user.id].push(card);
-      match.turnIdx = (match.turnIdx + 1) % match.players.length;
+      match.turnIdx =
+        (match.turnIdx + match.direction + match.players.length) % match.players.length;
       await interaction.update({ embeds: [buildUnoTableEmbed(match, settings)] });
       return;
     }
@@ -561,10 +724,9 @@ client.on('interactionCreate', async (interaction) => {
       }
 
       hand.splice(idx, 1);
+      const pickedColor = UNO_COLORS[Math.floor(Math.random() * UNO_COLORS.length)];
       match.topCard =
-        chosen.color === 'wild'
-          ? { color: UNO_COLORS[Math.floor(Math.random() * UNO_COLORS.length)], val: 'Wild' }
-          : chosen;
+        chosen.color === 'wild' ? { ...chosen, chosenColor: pickedColor } : chosen;
 
       if (hand.length === 0) {
         unoMatches.delete(interaction.channelId);
@@ -572,24 +734,34 @@ client.on('interactionCreate', async (interaction) => {
         return;
       }
 
-      if (chosen.val === '+2') {
-        const nextIdx = (match.turnIdx + 1) % match.players.length;
-        const victimId = match.players[nextIdx];
-        if (match.deck.length < 2) match.deck = buildDeck();
-        match.hands[victimId].push(...match.deck.splice(0, 2));
-        if (settings.entertainment.unoCustomAssets.drawTwoStickerId && interaction.channel) {
-          await interaction.channel
-            .send({ stickers: [settings.entertainment.unoCustomAssets.drawTwoStickerId] })
-            .catch(() => {});
-        }
+      if (chosen.val === 'reverse') {
+        match.direction *= -1;
       }
 
-      const step = chosen.val === 'Skip' ? 2 : 1;
-      match.turnIdx = (match.turnIdx + step) % match.players.length;
+      const len = match.players.length;
+      const nextStep = (step) => (match.turnIdx + step * match.direction + len * 4) % len;
 
-      await interaction.reply({ content: `✓ لعبت ${getCardBadge(chosen, settings).label}`, ephemeral: true });
+      if (chosen.val === 'draw2' || chosen.val === 'draw4') {
+        const count = chosen.val === 'draw4' ? 4 : 2;
+        const victimId = match.players[nextStep(1)];
+        if (match.deck.length < count) match.deck = buildDeck();
+        match.hands[victimId].push(...match.deck.splice(0, count));
+      }
+
+      const step = chosen.val === 'skip' || (chosen.val === 'reverse' && len === 2) ? 2 : 1;
+      match.turnIdx = nextStep(step);
+
+      const playedBadge = getCardBadge(chosen, settings);
+      await interaction.reply({ content: `✓ لعبت ${playedBadge.label}`, ephemeral: true });
       if (interaction.channel) {
         await interaction.channel.send({ embeds: [buildUnoTableEmbed(match, settings)] }).catch(() => {});
+        if (
+          settings.entertainment.unoStickerPack === 'discord-stickers' &&
+          playedBadge.stickerId &&
+          interaction.guild.stickers.cache.has(playedBadge.stickerId)
+        ) {
+          await interaction.channel.send({ stickers: [playedBadge.stickerId] }).catch(() => {});
+        }
       }
     }
   }

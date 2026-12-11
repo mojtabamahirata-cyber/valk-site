@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>جاري الدخول…</title>
+<style>body{margin:0;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px}a{color:#fbbf24}</style>
+</head><body>
+<div id="m">جاري تحويلك للوحة التحكم…</div>
+<script src="js/config.js"></script>
+<script>
+/* صفحة الرجوع من زرزور (OAuth2): تسجّلها ببوابة المطورين كعنوان إعادة توجيه (https).
+   تحوّلك لرابط البوت panelUrl والكود بالـ fragment (ما ينكتب بسجلات أي سيرفر). */
+(function(){
+  var q=new URLSearchParams(location.search),base=((window.VALK&&VALK.panelUrl)||"").replace(/\/$/,""),m=document.getElementById("m");
+  history.replaceState(null,"",location.pathname);
+  if(!/^https?:\/\//.test(base)){m.textContent="رابط البوت غير مضبوط: ضيف panelUrl بملف js/config.js بالموقع.";return}
+  var f=q.get("code")&&q.get("state")?"o="+encodeURIComponent(q.get("code"))+"&s="+encodeURIComponent(q.get("state"))
+    :"e="+encodeURIComponent(q.get("error")==="access_denied"?"ألغيت تسجيل الدخول":"ما كدرت أكمّل الدخول بحساب زرزور");
+  location.replace(base+"/#"+f);
+  setTimeout(function(){m.innerHTML='إذا ما انتقلت تلقائياً: <a href="'+base+'/">افتح لوحة التحكم</a>'},4000);
+})();
+</script>
+</body></html>
