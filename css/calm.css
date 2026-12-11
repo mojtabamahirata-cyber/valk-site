@@ -1,9 +1,0 @@
-/* اتجاه هادئ وداكن: يغطي على ألوان Aurora المشبعة */
-:root{--ink:#07090F;--ink2:#0C1018;--blue:#5B6EE1;--violet:#7C6FE0;--pink:#9A86D6;--grad:linear-gradient(100deg,#5B6EE1 0%,#7C6FE0 55%,#9A86D6 100%);--txt:#E8ECF5;--mut:#9AA6BD;--dim:#7A869D;--glass:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));--edge:rgba(255,255,255,.08);--edge2:rgba(255,255,255,.14);--card:rgba(255,255,255,.035);--bg2:rgba(7,9,15,.6);--line:rgba(255,255,255,.09);--spring:cubic-bezier(.22,.7,.2,1)}
-body{background:#07090F}
-body::before{background:radial-gradient(60vmax 45vmax at 85% -10%,rgba(91,110,225,.14),transparent 62%),radial-gradient(55vmax 40vmax at -5% 105%,rgba(124,111,224,.09),transparent 62%)!important}
-body::after{display:none!important}
-.wordmark{opacity:.05!important}
-.btn,.pill,.badge{box-shadow:none!important;text-shadow:none!important}
-.planet-frame{height:min(78vh,640px);border:1px solid var(--line);border-radius:24px;overflow:hidden;background:#070A12;box-shadow:0 30px 80px rgba(0,0,0,.5)}
-.planet-frame iframe{width:100%;height:100%;border:0;display:block}
