@@ -47,3 +47,14 @@
 - Worker الحالي ينفذ تسجيل الدخول، حالة البوت، قراءة/حفظ الإعدادات، فحص السيرفر، slowmode، إرسال اختبار، ومزامنة إعدادات البوت.
 - بعض وحدات البوت نفسها تعتمد على قدرات Discord وصلاحياته ووجود البوت في السيرفر. حفظ إعداد الوحدة لا يعني أن كل ميزة مبرمجة بالفعل داخل البوت.
 - لا تنشر `.env` أو توكنات Discord في GitHub.
+
+## إذا فشل تسجيل الدخول (v3.2)
+1. افتح بالمتصفح: `https://رابط-الـWorker/api/health` — يوريك شنو ناقص (كلها true/قيم، ما تظهر أسرار):
+   - `kvBound:false` ← KV مو مربوط (راجع `id` بـ`wrangler.toml`).
+   - `clientIdValid:false` ← DISCORD_CLIENT_ID لازم أرقام فقط (Application ID).
+   - `clientSecretSet:false` ← ضيف DISCORD_CLIENT_SECRET (Client Secret، مو توكن البوت).
+   - `workerUrl:null` ← ضيف WORKER_URL (رابط الـWorker بدون / بالنهاية).
+   - `redirectUriToAddInDiscord` ← انسخ هذا الرابط بالضبط إلى Discord Developer Portal ← OAuth2 ← Redirects.
+2. `FRONTEND_URL` صار الـWorker يقتطع منه الـorigin تلقائياً، بس الأفضل `https://USERNAME.github.io` فقط.
+3. تسجيل الدخول صار يشتغل حتى لو Discord قطع `window.opener` (الواجهة تستلم التذكرة بالـpolling)، بعد ما تسمح بالنوافذ المنبثقة.
+4. بعد تعديل `worker/index.js` لازم تنشر الـWorker من جديد (`wrangler deploy` أو الصق الكود بـQuick edit من لوحة Cloudflare).

@@ -20,51 +20,51 @@ export const MINISTRY_NODES: MinistryMeta[] = [
     id: 'protection',
     lat: 26,
     lon: 18,
-    titleAr: 'وزارة الحماية',
-    titleEn: 'Ministry of Protection',
+    titleAr: 'قسم الحماية',
+    titleEn: 'Protection Section',
     subAr: 'مانع السب، منع الانقلاب، AutoMod',
     subEn: 'Anti-Swear, Anti-Raid & AutoMod',
-    code: 'M-01',
+    code: 'S-01',
   },
   {
     id: 'entertainment',
     lat: 16,
     lon: 82,
-    titleAr: 'وزارة الترفيه وأونو',
-    titleEn: 'Ministry of Fun & UNO',
+    titleAr: 'قسم الترفيه وأونو',
+    titleEn: 'Fun & UNO Section',
     subAr: 'أونو، ملصقات الأوراق، التحديات والمستويات',
     subEn: 'UNO Cards, Stickers, Quiz & XP',
-    code: 'M-02',
+    code: 'S-02',
   },
   {
     id: 'welcome',
     lat: -14,
     lon: 48,
-    titleAr: 'وزارة الترحيب والهوية',
-    titleEn: 'Ministry of Welcome',
+    titleAr: 'قسم الترحيب والهوية',
+    titleEn: 'Welcome Section',
     subAr: 'بطاقات الترحيب والقنوات الرسمية',
     subEn: 'Welcome Cards & Channels',
-    code: 'M-03',
+    code: 'S-03',
   },
   {
     id: 'roles',
     lat: 34,
     lon: -48,
-    titleAr: 'وزارة الرتب والإدارة',
-    titleEn: 'Ministry of Roles',
+    titleAr: 'قسم الرتب والإدارة',
+    titleEn: 'Roles Section',
     subAr: 'الرتب التلقائية وصلاحيات الإدارة',
     subEn: 'Auto-Roles & Server Hierarchy',
-    code: 'M-04',
+    code: 'S-04',
   },
   {
     id: 'logs',
     lat: -22,
     lon: -30,
-    titleAr: 'وزارة السجلات والبيانات',
-    titleEn: 'Ministry of Logs',
+    titleAr: 'قسم السجلات والبيانات',
+    titleEn: 'Logs & Data Section',
     subAr: 'سجلات الرقابة وإحصائيات السيرفر',
     subEn: 'Audit Logs & Telemetry',
-    code: 'M-05',
+    code: 'S-05',
   },
 ];
 
@@ -203,6 +203,9 @@ interface GlobeTelemetryProps {
   guildDetails: GuildDetailsResponse | null;
   activeMinistry: MinistryId | null;
   onSelectMinistry: (id: MinistryId) => void;
+  /** عدد الأعضاء اللي يتحول لسكان ومباني على الكوكب */
+  population?: number | null;
+  populationLabel?: string;
 }
 
 export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
@@ -211,12 +214,17 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
   guildDetails,
   activeMinistry,
   onSelectMinistry,
+  population = null,
+  populationLabel,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const activeMinistryRef = useRef<MinistryId | null>(activeMinistry);
   const onSelectMinistryRef = useRef(onSelectMinistry);
 
   activeMinistryRef.current = activeMinistry;
+  const populationRef = useRef<number>(population ?? 0);
+  populationRef.current = population ?? 0;
+  const settlementApiRef = useRef<((pop: number) => void) | null>(null);
   onSelectMinistryRef.current = onSelectMinistry;
 
   const [livePingMs, setLivePingMs] = useState<number | null>(null);
@@ -394,6 +402,180 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
       });
     });
 
+    // 6. Settlement: citizens + houses/towers that grow with the server's member count
+    const settlementGroup = new THREE.Group();
+    globeGroup.add(settlementGroup);
+    const houseMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.55, metalness: 0.2 });
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.3 });
+    const citizenMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const houseGeo = new THREE.BoxGeometry(0.038, 0.05, 0.038);
+    houseGeo.translate(0, 0.025, 0);
+    const towerGeo = new THREE.BoxGeometry(0.03, 0.15, 0.03);
+    towerGeo.translate(0, 0.075, 0);
+    const citizenGeo = new THREE.SphereGeometry(0.0085, 6, 6);
+
+    interface Spot {
+      n: THREE.Vector3;
+      q: THREE.Quaternion;
+      delay: number;
+    }
+    interface Settlement {
+      houses: THREE.InstancedMesh;
+      towers: THREE.InstancedMesh;
+      citizens: THREE.InstancedMesh;
+      houseSpots: Spot[];
+      towerSpots: Spot[];
+      cit: Array<{ t1: THREE.Vector3; t2: THREE.Vector3; n: THREE.Vector3; r: number; a: number; s: number; delay: number }>;
+      start: number;
+      buildDone: boolean;
+    }
+    let settlement: Settlement | null = null;
+    let settlementClockStart = 0;
+
+    const disposeSettlement = () => {
+      if (!settlement) return;
+      settlementGroup.remove(settlement.houses, settlement.towers, settlement.citizens);
+      settlement.houses.dispose();
+      settlement.towers.dispose();
+      settlement.citizens.dispose();
+      settlement = null;
+    };
+
+    const mulberry32 = (seed: number) => {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    };
+
+    const buildSettlement = (pop: number) => {
+      disposeSettlement();
+      if (!pop || pop <= 0) return;
+      const houseCount = Math.min(150, Math.max(2, Math.round(Math.pow(pop, 0.62))));
+      const towerCount = Math.floor(houseCount / 7);
+      const citizenCount = Math.min(Math.floor(pop), 240);
+      const rng = mulberry32(1234 + houseCount);
+      const placed: THREE.Vector3[] = [];
+      const sectionDirs = MINISTRY_NODES.map((n) => latLonToVec3(n.lat, n.lon, 1).normalize());
+
+      const pick = (minSep: number): THREE.Vector3 | null => {
+        for (let tries = 0; tries < 50; tries++) {
+          const y = rng() * 2 - 1;
+          const th = rng() * Math.PI * 2;
+          const r = Math.sqrt(1 - y * y);
+          const v = new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r);
+          if (sectionDirs.some((d) => d.angleTo(v) < 0.3)) continue;
+          if (placed.some((q) => q.angleTo(v) < minSep)) continue;
+          placed.push(v);
+          return v;
+        }
+        return null;
+      };
+      const makeSpot = (n: THREE.Vector3, delay: number): Spot => {
+        const q = new THREE.Quaternion().setFromUnitVectors(UP, n);
+        q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, rng() * Math.PI * 2));
+        return { n, q, delay };
+      };
+
+      const houseSpots: Spot[] = [];
+      for (let i = 0; i < houseCount; i++) {
+        const v = pick(0.075);
+        if (v) houseSpots.push(makeSpot(v, i * 0.035));
+      }
+      const towerSpots: Spot[] = [];
+      const towerBase = houseSpots.length * 0.035 * 0.6;
+      for (let i = 0; i < towerCount; i++) {
+        const v = pick(0.09);
+        if (v) towerSpots.push(makeSpot(v, towerBase + i * 0.12));
+      }
+
+      const houses = new THREE.InstancedMesh(houseGeo, houseMat, Math.max(1, houseSpots.length));
+      const towers = new THREE.InstancedMesh(towerGeo, towerMat, Math.max(1, towerSpots.length));
+      houses.count = houseSpots.length;
+      towers.count = towerSpots.length;
+
+      const homes = houseSpots.length ? houseSpots : towerSpots;
+      const cit: Settlement['cit'] = [];
+      for (let i = 0; i < citizenCount && homes.length; i++) {
+        const home = homes[Math.floor(rng() * homes.length)];
+        const n = home.n;
+        const t1 = new THREE.Vector3().crossVectors(n, Math.abs(n.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize();
+        const t2 = new THREE.Vector3().crossVectors(n, t1).normalize();
+        cit.push({
+          t1,
+          t2,
+          n,
+          r: 0.05 + rng() * 0.08,
+          a: rng() * Math.PI * 2,
+          s: (0.25 + rng() * 0.6) * (rng() < 0.5 ? -1 : 1),
+          delay: 0.6 + i * 0.02,
+        });
+      }
+      const citizens = new THREE.InstancedMesh(citizenGeo, citizenMat, Math.max(1, cit.length));
+      citizens.count = cit.length;
+      citizens.frustumCulled = false;
+      houses.frustumCulled = false;
+      towers.frustumCulled = false;
+
+      settlementGroup.add(houses, towers, citizens);
+      settlement = { houses, towers, citizens, houseSpots, towerSpots, cit, start: settlementClockStart, buildDone: false };
+    };
+    settlementApiRef.current = (pop: number) => {
+      settlementClockStart = clock.getElapsedTime();
+      buildSettlement(pop);
+    };
+
+    const _m = new THREE.Matrix4();
+    const _p = new THREE.Vector3();
+    const _s = new THREE.Vector3();
+    const _q = new THREE.Quaternion();
+    const easeOutBack = (x: number) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+    const updateSettlement = (elapsed: number) => {
+      const st = settlement;
+      if (!st) return;
+      const t = elapsed - st.start;
+      let allDone = true;
+      const place = (mesh: THREE.InstancedMesh, spots: Spot[]) => {
+        spots.forEach((sp, i) => {
+          const k = THREE.MathUtils.clamp((t - sp.delay) / 0.55, 0, 1);
+          if (k < 1) allDone = false;
+          const grow = k <= 0 ? 0.0001 : easeOutBack(k);
+          _p.copy(sp.n).multiplyScalar(RADIUS);
+          _s.set(1, Math.max(0.0001, grow), 1);
+          _m.compose(_p, sp.q, _s);
+          mesh.setMatrixAt(i, _m);
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+      };
+      if (!st.buildDone) {
+        place(st.houses, st.houseSpots);
+        place(st.towers, st.towerSpots);
+        st.buildDone = allDone;
+      }
+      st.cit.forEach((c, i) => {
+        const k = THREE.MathUtils.clamp((t - c.delay) / 0.4, 0, 1);
+        const a = c.a + elapsed * c.s;
+        _p.copy(c.n)
+          .multiplyScalar(RADIUS)
+          .addScaledVector(c.t1, Math.cos(a) * c.r)
+          .addScaledVector(c.t2, Math.sin(a) * c.r)
+          .normalize()
+          .multiplyScalar(RADIUS + 0.012);
+        _s.setScalar(Math.max(0.0001, k));
+        _m.compose(_p, _q.identity(), _s);
+        st.citizens.setMatrixAt(i, _m);
+      });
+      st.citizens.instanceMatrix.needsUpdate = true;
+    };
+
     // Pointer drag + raycast click on buildings
     let isDragging = false;
     let prevX = 0;
@@ -401,6 +583,12 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
     let rotVelY = 0;
     let rotVelX = 0;
     let pointerDownPos = { x: 0, y: 0 };
+    let lastActiveId: MinistryId | null = null;
+    let userMoved = false;
+    const targetQ = new THREE.Quaternion();
+    const camDir = new THREE.Vector3();
+    const baseCamZ = 5.0;
+    const zoomCamZ = 3.3;
 
     const raycaster = new THREE.Raycaster();
     raycaster.layers.set(1);
@@ -429,6 +617,7 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
 
     const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
+      userMoved = true;
       prevX = e.clientX;
       prevY = e.clientY;
       pointerDownPos = { x: e.clientX, y: e.clientY };
@@ -485,7 +674,8 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
-    window.addEventListener('resize', onResize);
+    const resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(container);
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -521,11 +711,28 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
       const delta = Math.min(0.1, clock.getDelta());
       const elapsed = clock.getElapsedTime();
 
+      const focusId = activeMinistryRef.current;
+      if (focusId !== lastActiveId) {
+        lastActiveId = focusId;
+        userMoved = false;
+      }
       if (!isDragging) {
-        globeGroup.rotation.y += delta * 0.16 + rotVelY * 0.5;
+        // الكوكب يوقف دورانه لما يكون قسم مفتوح
+        globeGroup.rotation.y += (focusId ? 0 : delta * 0.16) + rotVelY * 0.5;
         rotVelY *= 0.92;
         rotVelX *= 0.92;
       }
+      if (focusId && !isDragging && !userMoved) {
+        const h = ministryHandles.find((m) => m.id === focusId);
+        if (h) {
+          camDir.copy(camera.position).normalize();
+          targetQ.setFromUnitVectors(h.group.position.clone().normalize(), camDir);
+          globeGroup.quaternion.slerp(targetQ, 0.08);
+        }
+      }
+      camera.position.z += ((focusId ? zoomCamZ : baseCamZ) - camera.position.z) * 0.07;
+      camera.lookAt(0, 0, 0);
+      updateSettlement(elapsed);
 
       // Highlight selected ministry building cleanly in crisp white
       const activeId = activeMinistryRef.current;
@@ -544,13 +751,22 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
       else frameId = window.requestAnimationFrame(tick);
     };
 
+    settlementApiRef.current?.(populationRef.current);
     tick();
 
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
-      window.removeEventListener('resize', onResize);
+      resizeObserver.disconnect();
+      settlementApiRef.current = null;
+      disposeSettlement();
+      houseGeo.dispose();
+      towerGeo.dispose();
+      citizenGeo.dispose();
+      houseMat.dispose();
+      towerMat.dispose();
+      citizenMat.dispose();
       dom.removeEventListener('pointerdown', onPointerDown);
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerup', onPointerUp);
@@ -569,6 +785,10 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
       }
     };
   }, []);
+
+  useEffect(() => {
+    settlementApiRef.current?.(population ?? 0);
+  }, [population]);
 
   const serverName =
     guildDetails?.guildInfo.name ||
@@ -597,12 +817,19 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
       ? 'عرض عام'
       : 'Preview';
 
+  const popCount = population ?? 0;
+  const houseCountForLabel = popCount > 0 ? Math.min(150, Math.max(2, Math.round(Math.pow(popCount, 0.62)))) : 0;
+  const buildingCount = houseCountForLabel + Math.floor(houseCountForLabel / 7);
+  const stageAr = popCount < 50 ? 'قرية' : popCount < 500 ? 'بلدة' : popCount < 5000 ? 'مدينة' : 'عاصمة';
+  const stageEn = popCount < 50 ? 'Village' : popCount < 500 ? 'Town' : popCount < 5000 ? 'City' : 'Capital';
+
   const hoveredMeta = hoveredMinistry
     ? MINISTRY_NODES.find((m) => m.id === hoveredMinistry)
     : null;
 
   return (
     <div
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
       style={{
         backgroundColor: '#0A0A0D',
         color: '#FFFFFF',
@@ -685,7 +912,7 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
           }}
         >
           <span>
-            {lang === 'ar' ? 'اضغط أي مبنى وزارة على الكوكب' : 'Click any Ministry Building on Planet'}
+            {lang === 'ar' ? 'اضغط أي قسم على الكوكب' : 'Click any Section on the planet'}
           </span>
           <span>
             Ping: <strong>{livePingMs !== null ? `${livePingMs} ms` : '--'}</strong>
@@ -699,6 +926,34 @@ export const GlobeTelemetry: React.FC<GlobeTelemetryProps> = ({
       {/* 3D Black & White Planet Viewport with Ministry Buildings */}
       <div style={{ position: 'relative', width: '100%', height: '38rem', backgroundColor: '#0A0A0D' }}>
         <div ref={mountRef} style={{ width: '100%', height: '100%' }} />
+
+        {population != null && population > 0 && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '1.4rem',
+              insetInlineStart: '1.6rem',
+              backgroundColor: 'rgba(10,10,13,0.72)',
+              border: '1px solid rgba(255,255,255,0.28)',
+              color: '#FFFFFF',
+              padding: '0.9rem 1.3rem',
+              fontSize: '1.2rem',
+              lineHeight: 1.6,
+              pointerEvents: 'none',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            <div style={{ fontWeight: 600, fontSize: '1.3rem' }}>
+              {populationLabel || (lang === 'ar' ? 'سكان الكوكب' : 'Planet population')}
+              {' · '}
+              {lang === 'ar' ? stageAr : stageEn}
+            </div>
+            <div style={{ opacity: 0.85 }}>
+              {population.toLocaleString(lang === 'ar' ? 'ar-IQ' : 'en-US')} {lang === 'ar' ? 'ساكن' : 'citizens'} ·{' '}
+              {buildingCount.toLocaleString(lang === 'ar' ? 'ar-IQ' : 'en-US')} {lang === 'ar' ? 'مبنى' : 'buildings'}
+            </div>
+          </div>
+        )}
 
         {hoveredMeta && (
           <div

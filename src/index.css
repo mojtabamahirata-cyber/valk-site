@@ -397,3 +397,33 @@
   .pg-row { grid-template-columns: 1fr; gap: 0.8rem; }
   .pg-wrap { padding: 0 2rem; }
 }
+
+/* ===== Planet + section card layout ===== */
+body { overflow-x: clip; } /* html يبقى hidden؛ body clip حتى يشتغل position: sticky */
+.planet-layout {
+  display: flex;
+  gap: 2.4rem;
+  align-items: flex-start;
+  direction: ltr; /* الترتيب الفيزيائي: البطاقة يسار، الكوكب يمين */
+}
+.planet-globe-col {
+  flex: 1 1 0;
+  min-width: 0;
+  position: sticky;
+  top: 2rem;
+}
+.planet-card-col {
+  flex: 0 0 62rem;
+  max-width: 62rem;
+  position: sticky;
+  top: 2rem;
+}
+.planet-card-col .ministry-paper-scroll {
+  max-height: min(58rem, calc(100vh - 18rem));
+}
+@media (max-width: 900px) {
+  .planet-layout { flex-direction: column; }
+  .planet-globe-col { order: 1; width: 100%; position: static; }
+  .planet-card-col { order: 2; flex: 1 1 auto; width: 100%; max-width: 100%; position: static; }
+  .planet-card-col .ministry-paper-scroll { max-height: none; }
+}

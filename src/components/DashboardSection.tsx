@@ -68,6 +68,16 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({
       ? botStatus.botGuildIds.includes(selectedGuild.id)
       : guildDetails?.botPresent ?? null;
 
+  // سكان الكوكب = أعضاء السيرفر المحدد، وإلا مجموع أعضاء كل سيرفرات Valk
+  const serverMembers = guildDetails?.guildInfo.memberCount ?? null;
+  const population = serverMembers ?? botStatus?.totalMembers ?? null;
+  const populationLabel =
+    serverMembers != null
+      ? guildDetails?.guildInfo.name || selectedGuild?.name || ''
+      : lang === 'ar'
+      ? 'مجتمع Valk'
+      : 'Valk community';
+
   const effectiveBotClientId = clientId || botStatus?.botId;
   const guildInviteUrl =
     effectiveBotClientId && selectedGuild
@@ -175,7 +185,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({
         </div>
       </section>
 
-      {/* Monochrome Server Control Center + B&W 3D Planet with Ministry Buildings */}
+      {/* Monochrome Server Control Center + B&W 3D Planet with Section Buildings */}
       <section
         id="dashboard-section"
         style={{
@@ -444,50 +454,57 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({
           </div>
         )}
 
-        {/* Black & White 3D Planet Representing the Selected Server with Ministry Buildings */}
-        <GlobeTelemetry
-          lang={lang}
-          selectedGuild={selectedGuild}
-          guildDetails={guildDetails}
-          activeMinistry={activeMinistry}
-          onSelectMinistry={(id) => setActiveMinistry(id)}
-        />
-
-        {/* Center-Spawned Scrollable Paper Sheet When a Ministry Building Is Clicked */}
-        {activeMinistry ? (
-          <MinistryPaper
-            lang={lang}
-            ministryId={activeMinistry}
-            guildId={selectedGuildId}
-            isAuthenticated={Boolean(discordUser)}
-            details={guildDetails}
-            settings={guildSettings}
-            saving={savingSettings}
-            statusBanner={actionFeedback}
-            onChangeSettings={onChangeSettings}
-            onSaveSettings={onSaveSettings}
-            onApplySlowmode={onApplySlowmode}
-            onSendEmbed={onSendEmbed}
-            onOpenLogin={onOpenLogin}
-            onClose={() => setActiveMinistry(null)}
-          />
-        ) : (
-          <div
-            style={{
-              marginTop: '1.8rem',
-              padding: '2rem',
-              border: '1px dashed #0A0A0D',
-              backgroundColor: '#FAFAFB',
-              textAlign: 'center',
-              fontSize: '1.45rem',
-              fontWeight: 500,
-            }}
-          >
-            {lang === 'ar'
-              ? 'اضغط على أي مبنى وزارة فوق الكوكب (أو من الشريط أسفله) لتنبثق ورقة إعداداته وتتحكم بسيرفرك.'
-              : 'Click any Ministry building on the 3D planet above to unfurl its settings paper sheet.'}
+        {/* Planet + Section card: the card opens on the LEFT of the planet and stays in view while scrolling */}
+        <div className="planet-layout">
+          {activeMinistry && (
+            <div className="planet-card-col">
+              <MinistryPaper
+                lang={lang}
+                ministryId={activeMinistry}
+                guildId={selectedGuildId}
+                isAuthenticated={Boolean(discordUser)}
+                details={guildDetails}
+                settings={guildSettings}
+                saving={savingSettings}
+                statusBanner={actionFeedback}
+                onChangeSettings={onChangeSettings}
+                onSaveSettings={onSaveSettings}
+                onApplySlowmode={onApplySlowmode}
+                onSendEmbed={onSendEmbed}
+                onOpenLogin={onOpenLogin}
+                onClose={() => setActiveMinistry(null)}
+              />
+            </div>
+          )}
+          <div className="planet-globe-col" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            <GlobeTelemetry
+              lang={lang}
+              selectedGuild={selectedGuild}
+              guildDetails={guildDetails}
+              activeMinistry={activeMinistry}
+              onSelectMinistry={(id) => setActiveMinistry(id)}
+              population={population}
+              populationLabel={populationLabel}
+            />
+            {!activeMinistry && (
+              <div
+                style={{
+                  marginTop: '1.8rem',
+                  padding: '2rem',
+                  border: '1px dashed #0A0A0D',
+                  backgroundColor: '#FAFAFB',
+                  textAlign: 'center',
+                  fontSize: '1.45rem',
+                  fontWeight: 500,
+                }}
+              >
+                {lang === 'ar'
+                  ? 'اضغط على أي قسم فوق الكوكب (أو من الشريط أسفله) لتفتح بطاقة إعداداته على اليسار وتتحكم بسيرفرك.'
+                  : 'Click any Section on the planet (or from the dock below) to open its settings card on the left.'}
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </section>
 
       {/* Privacy Policy Section */}

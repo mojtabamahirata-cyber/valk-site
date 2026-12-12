@@ -1,0 +1,9 @@
+{
+  "_شرح": "انسخ هذا الملف باسم uno-cards.json وحط مكان كل رقم الـID الحقيقي للإيموجي (Developer Portal ← Emojis). يقبل: <:اسم:ID> أو الـID لوحده. الأسماء الصحيحة: red/yellow/green/blue + _0 … _9 و _skip و _reverse و _draw2، وكذلك wild و wild_draw4.",
+  "cards": {
+    "red_0": "<:uno_red_0:000000000000000000>",
+    "red_skip": "000000000000000000",
+    "wild": "<:uno_wild:000000000000000000>",
+    "wild_draw4": "<:uno_wild_draw4:000000000000000000>"
+  }
+}

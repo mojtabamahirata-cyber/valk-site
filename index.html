@@ -26,11 +26,11 @@
           msg('تعذّر تحميل الموقع: ' + (src || e.message || 'خطأ غير معروف'));
         }, true);
         setTimeout(function () {
-          msg('تعذّر تشغيل واجهة Valk.<br>افتح Settings ← Pages ← Source واختر <b>GitHub Actions</b>، ثم Actions ← pages ← Run workflow.');
-        }, 8000);
+          msg('GitHub يعرض ملفات المصدر بدون build.<br>افتح Settings ← Pages ← Source واختر <b>GitHub Actions</b>، ثم Actions ← pages ← Run workflow.');
+        }, 4000);
       })();
     </script>
-    <script type="module" src="./src/main.tsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
 

@@ -11,6 +11,7 @@ import {
   Routes,
   SlashCommandBuilder,
 } from 'discord.js';
+import * as Uno from './uno.mjs';
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN?.trim();
 const CLIENT_ID = process.env.DISCORD_CLIENT_ID?.trim();
@@ -118,65 +119,58 @@ async function sendAuditLog(guild, settings, title, description) {
   await ch.send({ embeds: [embed] }).catch(() => {});
 }
 
-// ---------- UNO CARD GAME ENGINE ----------
-const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
-const UNO_VALUES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '+2', 'Skip'];
-
-function buildDeck() {
-  const deck = [];
-  for (const color of UNO_COLORS) {
-    for (const val of UNO_VALUES) {
-      deck.push({ color, val });
-      deck.push({ color, val });
-    }
-  }
-  for (let i = 0; i < 4; i++) {
-    deck.push({ color: 'wild', val: 'Wild' });
-  }
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
-  return deck;
-}
-
-function getCardBadge(card, settings) {
-  const a = settings.entertainment.unoCustomAssets;
-  const iconMap = {
-    red: a.redEmojiOrUrl || '🟥',
-    blue: a.blueEmojiOrUrl || '🟦',
-    green: a.greenEmojiOrUrl || '🟩',
-    yellow: a.yellowEmojiOrUrl || '🟨',
-    wild: a.wildEmojiOrUrl || '🃏',
+// ---------- UNO CARD GAME (المحرك بملف uno.mjs، والبطاقات من إيموجي ديسكورد) ----------
+function unoFallbackIcons(settings) {
+  const a = settings.entertainment.unoCustomAssets || {};
+  const pick = (v, d) => (v && !String(v).startsWith('http') ? v : d);
+  return {
+    red: pick(a.redEmojiOrUrl, '🟥'),
+    blue: pick(a.blueEmojiOrUrl, '🟦'),
+    green: pick(a.greenEmojiOrUrl, '🟩'),
+    yellow: pick(a.yellowEmojiOrUrl, '🟨'),
+    wild: pick(a.wildEmojiOrUrl, '🃏'),
   };
-  const badge = iconMap[card.color] || '⬜';
-  const label = badge.startsWith('http') ? `${card.color.toUpperCase()} ${card.val}` : `${badge} ${card.val}`;
-  return { badge, label };
 }
 
-function canPlayCard(card, topCard) {
-  return card.color === 'wild' || card.color === topCard.color || card.val === topCard.val;
+function unoCard(card, settings) {
+  return Uno.cardView(card, unoFallbackIcons(settings));
 }
 
 function buildUnoTableEmbed(match, settings) {
   const top = match.topCard;
-  const { label, badge } = getCardBadge(top, settings);
+  const view = unoCard(top, settings);
   const currentPlayerId = match.players[match.turnIdx];
   const playersLine = match.players
     .map((pid, idx) => `${idx === match.turnIdx ? '▶ ' : ''}<@${pid}> (${match.hands[pid]?.length || 0} أوراق)`)
     .join('\n');
+  const colorLine = top.wildPlayed ? ` — اللون المختار: **${Uno.COLOR_AR[top.color]}**` : '';
 
   const embed = new EmbedBuilder()
     .setColor(0x0a0a0d)
     .setTitle('Valk UNO Arena — طاولة اللعب')
     .setDescription(
-      `**الورقة الحالية:** ${label}\n**الدور الآن على:** <@${currentPlayerId}>\n\n${playersLine}`
+      `**الورقة الحالية:** ${view.text}${colorLine}\n**الاتجاه:** ${match.dir === 1 ? '↻' : '↺'}\n**الدور الآن على:** <@${currentPlayerId}>\n\n${playersLine}`
     );
-
-  if (badge.startsWith('http')) {
-    embed.setThumbnail(badge);
-  }
+  if (view.asset) embed.setThumbnail(view.asset.url);
   return embed;
+}
+
+function unoControlRow() {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('uno_hand').setLabel('عرض أوراقي واللعب').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('uno_draw').setLabel('سحب ورقة').setStyle(ButtonStyle.Secondary)
+  );
+}
+
+function unoCardButton(card, customId, settings, enabled) {
+  const view = unoCard(card, settings);
+  const btn = new ButtonBuilder()
+    .setCustomId(customId)
+    .setDisabled(!enabled)
+    .setStyle(enabled ? ButtonStyle.Success : ButtonStyle.Secondary);
+  if (view.asset) btn.setEmoji({ id: view.asset.id, name: view.asset.name, animated: view.asset.animated });
+  else btn.setLabel(view.text.slice(0, 40));
+  return btn;
 }
 
 const TRIVIA_QUESTIONS = [
@@ -235,6 +229,15 @@ client.once('ready', async () => {
   } catch (err) {
     console.error('Slash command registration failed:', err);
   }
+
+  // بطاقات الأونو: من bot/uno-cards.json + إيموجي التطبيق المرفوعة على ديسكورد
+  Uno.loadCardsFile();
+  await Uno.discoverApplicationEmojis(client.rest, CLIENT_ID);
+  const cov = Uno.reportCoverage();
+  console.log(
+    `✓ UNO cards recognized: ${cov.found}/${cov.total}` +
+      (cov.missing.length ? ` — missing: ${cov.missing.join(', ')}` : '')
+  );
 });
 
 client.on('guildMemberAdd', async (member) => {
@@ -423,19 +426,11 @@ client.on('interactionCreate', async (interaction) => {
 
     if (interaction.commandName === 'uno') {
       if (!settings.modules.games || !settings.entertainment.unoEnabled) {
-        await interaction.reply({ content: 'لعبة أونو متوقفة من لوحة تحكم وزارة الترفيه.', ephemeral: true });
+        await interaction.reply({ content: 'لعبة أونو متوقفة من لوحة التحكم (قسم الترفيه).', ephemeral: true });
         return;
       }
 
-      const match = {
-        hostId: interaction.user.id,
-        started: false,
-        players: [interaction.user.id],
-        hands: {},
-        deck: buildDeck(),
-        topCard: null,
-        turnIdx: 0,
-      };
+      const match = Uno.createMatch(interaction.user.id);
       unoMatches.set(interaction.channelId, match);
 
       const row = new ActionRowBuilder().addComponents(
@@ -458,20 +453,43 @@ client.on('interactionCreate', async (interaction) => {
 
   // Handle interactive UNO buttons
   if (interaction.isButton()) {
+    if (!interaction.customId.startsWith('uno_')) return;
     const match = unoMatches.get(interaction.channelId);
-    if (!match && interaction.customId.startsWith('uno_')) {
+    if (!match) {
       await interaction.reply({ content: 'لا توجد طاولة أونو نشطة في هذه القناة — استخدم `/uno`.', ephemeral: true });
       return;
     }
+    const uid = interaction.user.id;
+
+    // يكمل لعب الورقة بعد نجاحها: رسالة للاعب + تحديث الطاولة بالقناة
+    const finishPlay = async (card, res) => {
+      const view = unoCard(card, settings);
+      if (res.winner) {
+        unoMatches.delete(interaction.channelId);
+        await interaction.update({ content: `✓ لعبت ${view.text}`, components: [] });
+        await interaction.channel?.send({ content: `🏆 فاز <@${uid}> في طاولة UNO!` }).catch(() => {});
+        return;
+      }
+      await interaction.update({ content: `✓ لعبت ${view.text}`, components: [] });
+      const notes = [];
+      if (res.drew) notes.push(`📥 <@${res.drew.playerId}> سحب ${res.drew.count} أوراق وفقد دوره.`);
+      if (res.note === 'skip') notes.push('⏭ تم تخطي اللاعب التالي.');
+      if (res.note === 'reverse') notes.push('🔄 انعكس اتجاه اللعب.');
+      const stickerId = settings.entertainment.unoCustomAssets?.drawTwoStickerId;
+      if (card.val === '+2' && stickerId && interaction.channel) {
+        await interaction.channel.send({ stickers: [stickerId] }).catch(() => {});
+      }
+      await interaction.channel
+        ?.send({ content: notes.join('\n') || undefined, embeds: [buildUnoTableEmbed(match, settings)], components: [unoControlRow()] })
+        .catch(() => {});
+    };
 
     if (interaction.customId === 'uno_join') {
       if (match.started) {
         await interaction.reply({ content: 'اللعبة بدأت بالفعل!', ephemeral: true });
         return;
       }
-      if (!match.players.includes(interaction.user.id)) {
-        match.players.push(interaction.user.id);
-      }
+      if (!match.players.includes(uid)) match.players.push(uid);
       await interaction.update({
         embeds: [
           new EmbedBuilder()
@@ -486,111 +504,97 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     if (interaction.customId === 'uno_start') {
-      if (interaction.user.id !== match.hostId) {
+      if (uid !== match.hostId) {
         await interaction.reply({ content: 'فقط منشئ الطاولة يبدأ اللعبة.', ephemeral: true });
         return;
       }
-      match.started = true;
-      const startCount = settings.entertainment.unoStartingCards || 7;
-      for (const pid of match.players) {
-        match.hands[pid] = match.deck.splice(0, startCount);
+      if (match.started) {
+        await interaction.reply({ content: 'اللعبة بدأت بالفعل!', ephemeral: true });
+        return;
       }
-      match.topCard = match.deck.find((c) => c.color !== 'wild') || { color: 'red', val: '5' };
-
-      const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('uno_hand').setLabel('عرض أوراقي واللعب').setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId('uno_draw').setLabel('سحب ورقة').setStyle(ButtonStyle.Secondary)
-      );
-
+      if (match.players.length < 2) {
+        await interaction.reply({ content: 'تحتاج لاعبين اثنين على الأقل — اضغط «انضمام للطاولة».', ephemeral: true });
+        return;
+      }
+      Uno.startMatch(match, settings.entertainment.unoStartingCards || 7);
       await interaction.update({
         embeds: [buildUnoTableEmbed(match, settings)],
-        components: [row],
+        components: [unoControlRow()],
       });
       return;
     }
 
     if (interaction.customId === 'uno_hand') {
-      const hand = match.hands[interaction.user.id];
+      const hand = match.hands[uid];
       if (!hand) {
         await interaction.reply({ content: 'أنت لست مشاركاً في هذه الطاولة.', ephemeral: true });
         return;
       }
-      const playable = hand.slice(0, 5);
-      const row = new ActionRowBuilder().addComponents(
-        playable.map((c, idx) => {
-          const { label } = getCardBadge(c, settings);
-          return new ButtonBuilder()
-            .setCustomId(`uno_play_${idx}`)
-            .setLabel(label.slice(0, 40))
-            .setDisabled(match.players[match.turnIdx] !== interaction.user.id || !canPlayCard(c, match.topCard))
-            .setStyle(canPlayCard(c, match.topCard) ? ButtonStyle.Success : ButtonStyle.Secondary);
-        })
-      );
+      const myTurn = match.players[match.turnIdx] === uid;
+      const shown = hand.slice(0, 25); // حد ديسكورد: 5 صفوف × 5 أزرار
+      const rows = [];
+      for (let i = 0; i < shown.length; i += 5) {
+        rows.push(
+          new ActionRowBuilder().addComponents(
+            shown
+              .slice(i, i + 5)
+              .map((c, j) => unoCardButton(c, `uno_play_${i + j}`, settings, myTurn && Uno.canPlayCard(c, match.topCard)))
+          )
+        );
+      }
+      const list = hand.map((c) => unoCard(c, settings).text).join(' ');
       await interaction.reply({
-        content: `أوراقك (${hand.length}): ${hand.map((c) => getCardBadge(c, settings).label).join(' | ')}`,
-        components: row.components.length > 0 ? [row] : [],
+        content: `${myTurn ? '🟢 دورك!' : '⏳ ليس دورك'} أوراقك (${hand.length}): ${list}`.slice(0, 1900),
+        components: rows,
         ephemeral: true,
       });
       return;
     }
 
     if (interaction.customId === 'uno_draw') {
-      if (match.players[match.turnIdx] !== interaction.user.id) {
-        await interaction.reply({ content: 'ليس دورك الآن!', ephemeral: true });
+      const res = Uno.drawForPlayer(match, uid);
+      if (!res.ok) {
+        await interaction.reply({ content: res.error, ephemeral: true });
         return;
       }
-      if (match.deck.length === 0) match.deck = buildDeck();
-      const card = match.deck.pop();
-      match.hands[interaction.user.id].push(card);
-      match.turnIdx = (match.turnIdx + 1) % match.players.length;
       await interaction.update({ embeds: [buildUnoTableEmbed(match, settings)] });
       return;
     }
 
     if (interaction.customId.startsWith('uno_play_')) {
-      if (match.players[match.turnIdx] !== interaction.user.id) {
-        await interaction.reply({ content: 'ليس دورك الآن!', ephemeral: true });
-        return;
-      }
       const idx = Number(interaction.customId.replace('uno_play_', ''));
-      const hand = match.hands[interaction.user.id];
-      const chosen = hand?.[idx];
-      if (!chosen || !canPlayCard(chosen, match.topCard)) {
-        await interaction.reply({ content: 'هذه الورقة لا تطابق الورقة الحالية.', ephemeral: true });
+      const card = match.hands[uid]?.[idx];
+      const res = Uno.playCard(match, uid, idx);
+      if (!res.ok) {
+        await interaction.reply({ content: res.error, ephemeral: true });
         return;
       }
-
-      hand.splice(idx, 1);
-      match.topCard =
-        chosen.color === 'wild'
-          ? { color: UNO_COLORS[Math.floor(Math.random() * UNO_COLORS.length)], val: 'Wild' }
-          : chosen;
-
-      if (hand.length === 0) {
-        unoMatches.delete(interaction.channelId);
-        await interaction.reply({ content: `🏆 فاز <@${interaction.user.id}> في طاولة UNO!` });
+      if (res.needColor) {
+        const colorRow = new ActionRowBuilder().addComponents(
+          Uno.COLORS.map((color) =>
+            new ButtonBuilder()
+              .setCustomId(`uno_color_${idx}_${color}`)
+              .setLabel(`${unoFallbackIcons(settings)[color]} ${Uno.COLOR_AR[color]}`)
+              .setStyle(ButtonStyle.Secondary)
+          )
+        );
+        await interaction.update({ content: 'اختر لون الورقة البرّية:', components: [colorRow] });
         return;
       }
+      await finishPlay(card, res);
+      return;
+    }
 
-      if (chosen.val === '+2') {
-        const nextIdx = (match.turnIdx + 1) % match.players.length;
-        const victimId = match.players[nextIdx];
-        if (match.deck.length < 2) match.deck = buildDeck();
-        match.hands[victimId].push(...match.deck.splice(0, 2));
-        if (settings.entertainment.unoCustomAssets.drawTwoStickerId && interaction.channel) {
-          await interaction.channel
-            .send({ stickers: [settings.entertainment.unoCustomAssets.drawTwoStickerId] })
-            .catch(() => {});
-        }
+    if (interaction.customId.startsWith('uno_color_')) {
+      const [, , idxStr, color] = interaction.customId.split('_');
+      const idx = Number(idxStr);
+      const card = match.hands[uid]?.[idx];
+      const res = Uno.playCard(match, uid, idx, color);
+      if (!res.ok || res.needColor) {
+        await interaction.update({ content: res.error || 'تعذّر لعب الورقة.', components: [] });
+        return;
       }
-
-      const step = chosen.val === 'Skip' ? 2 : 1;
-      match.turnIdx = (match.turnIdx + step) % match.players.length;
-
-      await interaction.reply({ content: `✓ لعبت ${getCardBadge(chosen, settings).label}`, ephemeral: true });
-      if (interaction.channel) {
-        await interaction.channel.send({ embeds: [buildUnoTableEmbed(match, settings)] }).catch(() => {});
-      }
+      await finishPlay(card, res);
     }
   }
 });

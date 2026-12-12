@@ -156,7 +156,7 @@ export const COPY = {
     loginPlaceholder: 'معرّف التطبيق (Client ID)',
     loginSubmit: 'المتابعة عبر Discord OAuth2',
     botModalTitle: 'إضافة بوت Valk إلى سيرفر Discord',
-    botModalDesc: 'اربط بوت Valk بسيرفرك بصلاحيات الحماية والترفيه أو احصل على ملفات التشغيل الكاملة.',
+    botModalDesc: 'أضف بوت Valk إلى سيرفرك بصلاحيات الحماية والترفيه، وبعدها افتح لوحة التحكم لضبط كل شي.',
   },
   en: {
     nav: {
@@ -236,6 +236,6 @@ export const COPY = {
     loginPlaceholder: 'Discord Application Client ID',
     loginSubmit: 'Continue with Discord OAuth2',
     botModalTitle: 'Add Valk Bot to Your Discord Server',
-    botModalDesc: 'Authorize Valk with protection & entertainment permissions or inspect the bot runner files.',
+    botModalDesc: 'Add Valk to your server with protection & entertainment permissions, then open the dashboard to set everything up.',
   },
 } as const;

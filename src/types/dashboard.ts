@@ -24,6 +24,8 @@ export interface BotStatusInfo {
   botAvatar: string | null;
   guildCount: number;
   botGuildIds: string[];
+  /** مجموع أعضاء كل السيرفرات اللي فيها البوت (تقريبي من Discord) */
+  totalMembers?: number | null;
 }
 
 export interface GuildDashboardSettings {

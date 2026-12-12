@@ -846,23 +846,6 @@ async function startServer() {
     res.json({ guildId, modules: settings.modules, settings });
   });
 
-  // 7. Serve downloadable ZIP bundles directly before Vite / SPA fallback
-  const downloadsDir = path.resolve(process.cwd(), 'public', 'downloads');
-  app.use(
-    '/downloads',
-    express.static(downloadsDir, {
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.zip')) {
-          res.setHeader('Content-Type', 'application/zip');
-          res.setHeader(
-            'Content-Disposition',
-            `attachment; filename="${path.basename(filePath)}"`
-          );
-        }
-      },
-    })
-  );
-
   // Vite middleware in dev, static dist in production
   if (process.env['NODE_ENV'] !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -874,7 +857,7 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.get(/^(?!\/(api|auth|downloads)\b).*$/, (_req, res) => {
+    app.get(/^(?!\/(api|auth)\b).*$/, (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

@@ -140,8 +140,9 @@ export const MinistryPaper: React.FC<MinistryPaperProps> = ({
     <div
       key={ministryId}
       className="ministry-paper-sheet"
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
       style={{
-        marginTop: '2.4rem',
+        marginTop: 0,
         backgroundColor: '#FFFFFF',
         color: '#0A0A0D',
         border: '2px solid #0A0A0D',
@@ -163,7 +164,7 @@ export const MinistryPaper: React.FC<MinistryPaperProps> = ({
       >
         <div>
           <div style={{ fontSize: '1.12rem', fontWeight: 700, letterSpacing: '0.08em', color: '#52525B' }}>
-            {meta.code} · {lang === 'ar' ? 'وثيقة إعدادات الوزارة' : 'MINISTRY SETTINGS SHEET'}
+            {meta.code} · {lang === 'ar' ? 'بطاقة إعدادات القسم' : 'SECTION SETTINGS CARD'}
           </div>
           <h3 style={{ margin: '0.25rem 0 0', fontSize: '2.3rem', fontWeight: 700 }}>
             {lang === 'ar' ? meta.titleAr : meta.titleEn}

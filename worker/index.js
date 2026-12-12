@@ -13,9 +13,11 @@ const json = (data,status=200,headers={}) => new Response(JSON.stringify(data),{
 const random = (n=32) => Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,"0")).join("");
 const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
 const roleLabel = (g) => g.owner ? "Owner" : ((BigInt(g.permissions||"0") & 0x20n) ? "Administrator" : "Manager");
+const frontendOrigin = (env) => { try { return new URL(env.FRONTEND_URL).origin; } catch { return ""; } };
+const NONCE = /^[a-zA-Z0-9]{16,64}$/;
 const cors = (req,env) => {
   const origin=req.headers.get("Origin")||"";
-  const allowed=(env.FRONTEND_URL||"").replace(/\/+$/,"");
+  const allowed=frontendOrigin(env);
   if(origin && origin!==allowed) return null;
   return {"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization","Vary":"Origin"};
 };
@@ -58,17 +60,20 @@ async function route(req,env) {
   if(method==="OPTIONS") return new Response(null,{status:204,headers});
   const reply=(data,status=200)=>json(data,status,headers);
   if(path==="/api/auth/url" && method==="GET") {
-    if(!env.DISCORD_CLIENT_ID||!env.DISCORD_CLIENT_SECRET||!env.FRONTEND_URL) return reply({configured:false,missing:["DISCORD_CLIENT_ID","DISCORD_CLIENT_SECRET","FRONTEND_URL"]});
-    const state=random(24); await env.VALK_KV.put("oauth:"+state,"1",{expirationTtl:600});
+    const missing=["DISCORD_CLIENT_ID","DISCORD_CLIENT_SECRET","FRONTEND_URL","WORKER_URL"].filter(k=>!env[k]);
+    if(missing.length) return reply({configured:false,missing});
+    const nonce=url.searchParams.get("nonce")||"";
+    const state=random(24); await env.VALK_KV.put("oauth:"+state,NONCE.test(nonce)?nonce:"1",{expirationTtl:600});
     const redirectUri=env.WORKER_URL.replace(/\/+$/,"")+"/auth/callback";
     const q=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,response_type:"code",redirect_uri:redirectUri,scope:"identify guilds",state});
     return reply({configured:true,url:"https://discord.com/oauth2/authorize?"+q.toString(),redirectUri});
   }
   if(path==="/auth/callback" && method==="GET") {
     const code=url.searchParams.get("code"),state=url.searchParams.get("state"),err=url.searchParams.get("error");
-    const fail=(msg)=>new Response(`<html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;background:#080817;color:white;text-align:center;padding:40px"><h2>Valk</h2><p>${String(msg).replace(/[<>&"]/g,"")}</p><script>if(window.opener)window.opener.postMessage({type:"OAUTH_AUTH_ERROR",error:${JSON.stringify(String(msg))}},${JSON.stringify(env.FRONTEND_URL)});setTimeout(()=>window.close(),1200)</script></body></html>`,{headers:{"content-type":"text/html; charset=utf-8"}});
+    const fail=(msg)=>new Response(`<html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;background:#080817;color:white;text-align:center;padding:40px"><h2>Valk</h2><p>${String(msg).replace(/[<>&"]/g,"")}</p><script>if(window.opener)window.opener.postMessage({type:"OAUTH_AUTH_ERROR",error:${JSON.stringify(String(msg))}},${JSON.stringify(frontendOrigin(env))});setTimeout(()=>window.close(),1200)</script></body></html>`,{headers:{"content-type":"text/html; charset=utf-8"}});
     if(err) return fail(err);
-    if(!code||!state||!(await env.VALK_KV.get("oauth:"+state))) return fail("Invalid or expired OAuth state");
+    const stateVal=state?await env.VALK_KV.get("oauth:"+state):null;
+    if(!code||!state||!stateVal) return fail("Invalid or expired OAuth state");
     await env.VALK_KV.delete("oauth:"+state);
     const redirectUri=env.WORKER_URL.replace(/\/+$/,"")+"/auth/callback";
     const body=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID,client_secret:env.DISCORD_CLIENT_SECRET,grant_type:"authorization_code",code,redirect_uri:redirectUri});
@@ -82,7 +87,21 @@ async function route(req,env) {
     const guilds=all.filter(g=>g.owner||((BigInt(g.permissions||"0")&0x20n)!==0n));
     const ticket=random(32), expiresAt=Date.now()+7*24*60*60*1000;
     await env.VALK_KV.put("session:"+ticket,JSON.stringify({user,guilds,expiresAt}),{expirationTtl:604800});
-    return new Response(`<html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;background:#080817;color:white;text-align:center;padding:40px"><h2>Valk</h2><p>تم تسجيل الدخول بنجاح. يمكنك إغلاق هذه النافذة.</p><script>if(window.opener)window.opener.postMessage({type:"OAUTH_AUTH_SUCCESS",token:${JSON.stringify(ticket)}},${JSON.stringify(env.FRONTEND_URL)});setTimeout(()=>window.close(),700)</script></body></html>`,{headers:{"content-type":"text/html; charset=utf-8"}});
+    if(NONCE.test(stateVal)) await env.VALK_KV.put("ticket:"+stateVal,ticket,{expirationTtl:300});
+    return new Response(`<html><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;background:#080817;color:white;text-align:center;padding:40px"><h2>Valk</h2><p>تم تسجيل الدخول بنجاح. يمكنك إغلاق هذه النافذة.</p><script>if(window.opener)window.opener.postMessage({type:"OAUTH_AUTH_SUCCESS",token:${JSON.stringify(ticket)}},${JSON.stringify(frontendOrigin(env))});setTimeout(()=>window.close(),700)</script></body></html>`,{headers:{"content-type":"text/html; charset=utf-8"}});
+  }
+  if(path==="/api/auth/claim"&&method==="GET"){
+    const nonce=url.searchParams.get("nonce")||"";
+    if(!NONCE.test(nonce)) return reply({error:"Invalid nonce"},400);
+    const t=await env.VALK_KV.get("ticket:"+nonce);
+    if(!t) return reply({pending:true});
+    await env.VALK_KV.delete("ticket:"+nonce);
+    return reply({token:t});
+  }
+  if(path==="/api/health"&&method==="GET"){
+    const cid=env.DISCORD_CLIENT_ID||"";
+    let frontendHasPath=false;try{const u=new URL(env.FRONTEND_URL);frontendHasPath=u.pathname!=="/"||!!u.search||!!u.hash;}catch{}
+    return reply({ok:true,kvBound:!!env.VALK_KV,clientIdSet:!!cid,clientIdValid:SNOWFLAKE.test(cid),clientSecretSet:!!env.DISCORD_CLIENT_SECRET,botTokenSet:!!env.DISCORD_BOT_TOKEN,frontendOrigin:frontendOrigin(env)||null,frontendUrlHadPath:frontendHasPath,workerUrl:env.WORKER_URL||null,redirectUriToAddInDiscord:env.WORKER_URL?env.WORKER_URL.replace(/\/+$/,"")+"/auth/callback":null});
   }
   if(path==="/api/auth/status"&&method==="GET"){
     const s=await session(req,env),clientId=env.DISCORD_CLIENT_ID||"",valid=SNOWFLAKE.test(clientId);
@@ -184,7 +203,8 @@ export default {
       h.set("Referrer-Policy","strict-origin-when-cross-origin");
       return new Response(res.body,{status:res.status,headers:h});
     } catch(e) {
-      return json({error:"Internal Worker error"},500);
+      let h={};try{h=cors(req,env)||{};}catch{}
+      return json({error:"Internal Worker error",message:String((e&&e.message)||e).slice(0,160)},500,h);
     }
   }
 };

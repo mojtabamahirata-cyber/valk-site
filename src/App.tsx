@@ -141,15 +141,12 @@ export default function App() {
     }
   });
 
-  const [manualPeriod, setManualPeriod] = useState<TimePeriod | null>(null);
   const [autoPeriod, setAutoPeriod] = useState<TimePeriod>(() =>
     getTimePeriod(new Date().getHours())
   );
 
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [botModalOpen, setBotModalOpen] = useState(false);
-  const [customClientId, setCustomClientId] = useState('');
-  const [copiedRedirect, setCopiedRedirect] = useState(false);
   const [welcomeToastVisible, setWelcomeToastVisible] = useState(true);
   const [guildDetails, setGuildDetails] = useState<GuildDetailsResponse | null>(null);
   const [guildSettings, setGuildSettings] = useState<GuildDashboardSettings>(() =>
@@ -158,7 +155,7 @@ export default function App() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
 
-  const timePeriod: TimePeriod = manualPeriod ?? autoPeriod;
+  const timePeriod: TimePeriod = autoPeriod;
   const sky = SKY_THEMES[timePeriod];
   const t = COPY[lang];
 
@@ -283,6 +280,23 @@ export default function App() {
         window.clearInterval(pollTimerRef.current);
       }
     };
+  }, [refreshAuthState]);
+
+  // تسجيل الدخول اكتمل عن طريق التذكرة (بدون postMessage)
+  useEffect(() => {
+    const onAuthUpdated = () => {
+      if (pollTimerRef.current !== null) {
+        window.clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+      popupRef.current = null;
+      setAuthLoading(false);
+      setOauthError(null);
+      setLoginModalOpen(false);
+      refreshAuthState();
+    };
+    window.addEventListener('valk-auth-updated', onAuthUpdated);
+    return () => window.removeEventListener('valk-auth-updated', onAuthUpdated);
   }, [refreshAuthState]);
 
   // Auto-sync real local hour every minute
@@ -516,7 +530,7 @@ export default function App() {
     ? `${t.welcome[timePeriod]} · ${displayName}`
     : t.welcome[timePeriod];
 
-  const effectiveClientId = (serverClientId || customClientId).replace(/[^0-9]/g, '');
+  const effectiveClientId = (serverClientId || '').replace(/[^0-9]/g, '');
   const discordInviteHref = effectiveClientId
     ? `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(
         effectiveClientId
@@ -524,7 +538,7 @@ export default function App() {
     : null;
 
   return (
-    <main dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ width: '100%', overflowX: 'hidden' }}>
+    <main dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ width: '100%', overflowX: 'clip' }}>
       {/* Hero Section with Dynamic Time-of-Day Sky */}
       <section
         id="general"
@@ -966,44 +980,6 @@ export default function App() {
             </button>
           </div>
 
-          {/* Subtle Sky Time-of-Day Switcher */}
-          <div
-            style={{
-              marginTop: '1.8rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.35rem 0.6rem',
-              backgroundColor: 'rgba(10,10,13,0.35)',
-              border: '1px solid rgba(255,255,255,0.18)',
-              borderRadius: '9999px',
-              fontSize: '1.05rem',
-            }}
-          >
-            {(['morning', 'noon', 'afternoon', 'night'] as TimePeriod[]).map((p) => {
-              const active = timePeriod === p;
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setManualPeriod(p)}
-                  style={{
-                    border: 'none',
-                    borderRadius: '9999px',
-                    padding: '0.28rem 0.8rem',
-                    backgroundColor: active ? '#FFFFFF' : 'transparent',
-                    color: active ? '#0A0A0D' : 'rgba(255,255,255,0.85)',
-                    fontSize: '1.02rem',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  {lang === 'ar' ? SKY_THEMES[p].labelAr : SKY_THEMES[p].labelEn}
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         {/* Tilting & Draggable Valk Workflow Preview */}
@@ -1185,188 +1161,44 @@ export default function App() {
               </div>
             )}
 
-            {oauthConfigured && !secretLooksLikeBotToken ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-                <button
-                  type="button"
-                  disabled={authLoading || !preparedAuthUrl}
-                  onClick={launchDiscordOAuthPopup}
-                  style={{
-                    height: '4.6rem',
-                    backgroundColor: '#0A0A0D',
-                    color: '#FFFFFF',
-                    border: 'none',
-                    fontSize: '1.45rem',
-                    fontWeight: 600,
-                    cursor: authLoading || !preparedAuthUrl ? 'wait' : 'pointer',
-                    fontFamily: 'inherit',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.9rem',
-                  }}
-                >
-                  <span>
-                    {authLoading
-                      ? lang === 'ar'
-                        ? 'بانتظار التفويض من Discord...'
-                        : 'Waiting for Discord authorization...'
-                      : t.loginSubmit}
-                  </span>
-                </button>
-
-                <div
-                  style={{
-                    padding: '1rem 1.2rem',
-                    backgroundColor: '#F7F7F9',
-                    border: '1px solid rgba(10,10,13,0.12)',
-                    fontSize: '1.15rem',
-                    color: '#3F3F46',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.6rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.8rem' }}>
-                    <span style={{ fontWeight: 600 }}>
-                      {lang === 'ar' ? 'رابط Redirect المطلوب في Discord:' : 'Required Discord Redirect URI:'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const uri = redirectUri || `${window.location.origin}/auth/callback`;
-                        navigator.clipboard?.writeText(uri).catch(() => {});
-                        setCopiedRedirect(true);
-                        window.setTimeout(() => setCopiedRedirect(false), 2000);
-                      }}
-                      style={{
-                        border: '1px solid #0A0A0D',
-                        backgroundColor: copiedRedirect ? '#0A0A0D' : '#FFFFFF',
-                        color: copiedRedirect ? '#FFFFFF' : '#0A0A0D',
-                        padding: '0.25rem 0.8rem',
-                        fontSize: '1.08rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        fontFamily: 'inherit',
-                      }}
-                    >
-                      {copiedRedirect ? (lang === 'ar' ? 'تم النسخ ✓' : 'Copied ✓') : (lang === 'ar' ? 'نسخ' : 'Copy')}
-                    </button>
-                  </div>
-                  <code dir="ltr" style={{ fontSize: '1.05rem', wordBreak: 'break-all', color: '#0A0A0D' }}>
-                    {redirectUri || `${window.location.origin}/auth/callback`}
-                  </code>
-                  {serverClientId && (
-                    <a
-                      href={`https://discord.com/developers/applications/${encodeURIComponent(
-                        serverClientId
-                      )}/oauth2/general`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        fontSize: '1.12rem',
-                        color: '#0A0A0D',
-                        fontWeight: 600,
-                        textDecoration: 'underline',
-                      }}
-                    >
-                      {lang === 'ar'
-                        ? 'فتح صفحة OAuth2 → Redirects مباشرة (ولا تنسَ Save Changes) ↗'
-                        : 'Open OAuth2 → Redirects page directly (remember Save Changes) ↗'}
-                    </a>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div
-                style={{
-                  backgroundColor: '#F7F7F9',
-                  border: '1px solid rgba(10,10,13,0.16)',
-                  padding: '1.6rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '1rem',
-                  fontSize: '1.25rem',
-                  lineHeight: 1.55,
-                }}
-              >
-                {clientIdConfigured && !clientIdValid && (
-                  <div
-                    style={{
-                      padding: '0.8rem 1rem',
-                      backgroundColor: '#FEF2F2',
-                      border: '1px solid #DC2626',
-                      color: '#991B1B',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {lang === 'ar'
-                      ? 'تنبيه: قيمة DISCORD_CLIENT_ID غير صحيحة (يجب أن تكون Application ID أرقاماً فقط مثل 123456789012345678).'
-                      : 'Warning: DISCORD_CLIENT_ID must be your numeric Discord Application ID.'}
-                  </div>
-                )}
-
-                {secretLooksLikeBotToken && (
-                  <div
-                    style={{
-                      padding: '0.8rem 1rem',
-                      backgroundColor: '#FEF2F2',
-                      border: '1px solid #DC2626',
-                      color: '#991B1B',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {lang === 'ar'
-                      ? 'تنبيه: وضعت Bot Token داخل DISCORD_CLIENT_SECRET! انسخ Client Secret من تبويب OAuth2 (بدون نقاط).'
-                      : 'Warning: DISCORD_CLIENT_SECRET looks like a Bot Token (contains dots). Copy Client Secret from OAuth2 instead.'}
-                  </div>
-                )}
-
-                <div style={{ fontWeight: 700, fontSize: '1.35rem' }}>
-                  {lang === 'ar'
-                    ? 'إعداد مفاتيح Discord في Secrets:'
-                    : 'Configure Discord Credentials in Secrets:'}
-                </div>
-                <div>
-                  {lang === 'ar'
-                    ? '1. في بوابة مطوري Discord ← تبويب OAuth2 ← Redirects أضف الرابط:'
-                    : '1. In Discord Developer Portal → OAuth2 → Redirects add:'}
-                </div>
-                <code
-                  dir="ltr"
-                  style={{
-                    display: 'block',
-                    backgroundColor: '#0A0A0D',
-                    color: '#FFFFFF',
-                    padding: '0.8rem 1rem',
-                    fontSize: '1.12rem',
-                    wordBreak: 'break-all',
-                  }}
-                >
-                  {redirectUri || `${window.location.origin}/auth/callback`}
-                </code>
-                <div>
-                  {lang === 'ar'
-                    ? '2. من Secrets في AI Studio حدّث القيم التالية: DISCORD_CLIENT_ID (من General Information) و DISCORD_CLIENT_SECRET (من OAuth2 ← Reset Secret):'
-                    : '2. Update these in AI Studio Secrets: DISCORD_CLIENT_ID (from General Information) & DISCORD_CLIENT_SECRET (from OAuth2 → Reset Secret):'}
-                </div>
-                <button
-                  type="button"
-                  onClick={refreshAuthState}
-                  style={{
-                    height: '4rem',
-                    backgroundColor: '#0A0A0D',
-                    color: '#FFFFFF',
-                    border: 'none',
-                    fontSize: '1.3rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                  }}
-                >
-                  {lang === 'ar' ? 'إعادة فحص المفاتيح الآن ↻' : 'Re-check Secrets Now ↻'}
-                </button>
-              </div>
+            <button
+              type="button"
+              disabled={authLoading || !preparedAuthUrl}
+              onClick={launchDiscordOAuthPopup}
+              style={{
+                height: '4.6rem',
+                backgroundColor: '#0A0A0D',
+                color: '#FFFFFF',
+                border: 'none',
+                fontSize: '1.45rem',
+                fontWeight: 600,
+                cursor: authLoading || !preparedAuthUrl ? 'wait' : 'pointer',
+                fontFamily: 'inherit',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.9rem',
+                opacity: !preparedAuthUrl && !authLoading ? 0.6 : 1,
+              }}
+            >
+              <span>
+                {authLoading
+                  ? lang === 'ar'
+                    ? 'بانتظار التفويض من Discord...'
+                    : 'Waiting for Discord authorization...'
+                  : !preparedAuthUrl
+                    ? lang === 'ar'
+                      ? 'جاري التحضير...'
+                      : 'Getting ready...'
+                    : t.loginSubmit}
+              </span>
+            </button>
+            {!oauthConfigured && (
+              <p style={{ margin: 0, fontSize: '1.2rem', color: '#52525B', lineHeight: 1.6 }}>
+                {lang === 'ar'
+                  ? 'تسجيل الدخول غير متاح حالياً. حاول مرة ثانية بعد قليل.'
+                  : 'Sign-in is temporarily unavailable. Please try again shortly.'}
+              </p>
             )}
           </div>
         </div>
@@ -1430,32 +1262,6 @@ export default function App() {
               <div>✓ {lang === 'ar' ? 'أوامر Slash مثل /protect و /rank و /quiz' : 'Slash Commands (/protect, /rank, /quiz)'}</div>
             </div>
 
-            {!serverClientId && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                <label style={{ fontSize: '1.2rem', color: 'rgba(255,255,255,0.75)' }}>
-                  {lang === 'ar'
-                    ? 'أدخل Application Client ID الخاص ببوتك لإنشاء رابط الدعوة المباشر:'
-                    : 'Paste your Discord Bot Application Client ID to build the invite link:'}
-                </label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={customClientId}
-                  onChange={(e) => setCustomClientId(e.target.value)}
-                  placeholder="123456789012345678"
-                  style={{
-                    height: '4.2rem',
-                    padding: '0 1.2rem',
-                    backgroundColor: '#141418',
-                    color: '#FFFFFF',
-                    border: '1px solid rgba(255,255,255,0.28)',
-                    fontSize: '1.35rem',
-                    fontFamily: 'inherit',
-                  }}
-                />
-              </div>
-            )}
-
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
               {discordInviteHref && (
                 <a
@@ -1502,58 +1308,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* Direct ZIP Export for Self-Hosting */}
-            <div
-              style={{
-                borderTop: '1px solid rgba(255,255,255,0.16)',
-                paddingTop: '1.4rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '0.8rem',
-              }}
-            >
-              <div style={{ fontSize: '1.22rem', color: 'rgba(255,255,255,0.75)' }}>
-                {lang === 'ar'
-                  ? 'تحميل حزم السورس كود للرفع على استضافتك (بدون مفاتيح سرية):'
-                  : 'Download Source Bundles for Your Own Hosting (Secrets excluded):'}
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.8rem' }}>
-                <a
-                  href="/downloads/valk-website-and-bot.zip"
-                  download="valk-website-and-bot.zip"
-                  style={{
-                    flex: 1,
-                    minWidth: '16rem',
-                    padding: '0.9rem 1.2rem',
-                    border: '1px solid rgba(255,255,255,0.35)',
-                    color: '#FFFFFF',
-                    textDecoration: 'none',
-                    textAlign: 'center',
-                    fontSize: '1.22rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  {lang === 'ar' ? '⬇ الموقع + البوت كامل (.zip)' : '⬇ Full Site + Bot (.zip)'}
-                </a>
-                <a
-                  href="/downloads/valk-bot.zip"
-                  download="valk-bot.zip"
-                  style={{
-                    flex: 1,
-                    minWidth: '14rem',
-                    padding: '0.9rem 1.2rem',
-                    border: '1px solid rgba(255,255,255,0.35)',
-                    color: '#FFFFFF',
-                    textDecoration: 'none',
-                    textAlign: 'center',
-                    fontSize: '1.22rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  {lang === 'ar' ? '⬇ ملفات البوت فقط (.zip)' : '⬇ Bot Files Only (.zip)'}
-                </a>
-              </div>
-            </div>
           </div>
         </div>
       )}
